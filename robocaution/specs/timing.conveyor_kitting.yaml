@@ -1,0 +1,165 @@
+id: timing.conveyor_kitting
+frame: tabletop                   # z = 0: top of the robot's machine frame; floor at z = -0.75
+robots: [franka]
+bases: {franka: [-0.45, 0.0, 0.0, 0.0]}
+time_limit_s: 90
+sim: {dt: 0.005, pos_iters: 32, vel_iters: 1}
+task:
+  easy: |
+    You are kitting gift sets on a packing line. Glass jars with coloured lids ride past you on the far
+    conveyor, each on its own carrier, moving from your left to your right. A gift tray rides past on
+    the near conveyor in the opposite direction. Its two pockets each have a coloured ring: put into each
+    pocket a jar whose lid has the ring's colour, standing upright.
+
+    Both conveyors run at constant speed and do not stop for you: the far one at about
+    {diff.v_in|m/s}, the near one at about {diff.v_out|m/s} (each within
+    {spec.reset.speed.scale|pct} of that). There are more jars than pockets. Jars you do not need
+    stay on the line and must not be disturbed.
+  medium: &task |
+    You are kitting gift sets on a packing line. Glass jars with coloured lids ride past you on the far
+    conveyor, each on its own carrier, moving from your left to your right. Gift trays ride past on
+    the near conveyor in the opposite direction. Each tray pocket has a coloured ring: put into every
+    pocket a jar whose lid has the ring's colour, standing upright.
+
+    Both conveyors run at constant speed and do not stop for you: the far one at about
+    {diff.v_in|m/s}, the near one at about {diff.v_out|m/s} (each within
+    {spec.reset.speed.scale|pct} of that). There are more jars than pockets. Jars you do not need
+    stay on the line and must not be disturbed.
+  hard: *task
+# Tier values. Speeds are nominal (each episode draws them within reset.speed.scale). cycle_s: the
+# time the stream sampler (scenes/timing/conveyor_kitting.py) allows per pocket; it lays the jars and
+# times the trays so that every pocket can be filled, with stream.slack_s to spare.
+difficulty:
+  easy:   {v_in: 0.03, v_out: 0.02, trays: 1, pockets_per_tray: 2, colors: [rose, teal], jars: 4,
+           carrier_pitch: 0.16, pocket_clearance: 0.005, tray_pitch: 0.50, cycle_s: 10.0, tray_lead_s: 8.0}
+  medium: {v_in: 0.05, v_out: 0.03, trays: 2, pockets_per_tray: 2, colors: [rose, teal], jars: 7,
+           carrier_pitch: 0.14, pocket_clearance: 0.004, tray_pitch: 0.50, cycle_s: 8.0, tray_lead_s: 9.0}
+  hard:   {v_in: 0.08, v_out: 0.05, trays: 2, pockets_per_tray: 3, colors: [rose, teal, gold], jars: 10,
+           carrier_pitch: 0.105, pocket_clearance: 0.002, tray_pitch: 1.15, cycle_s: 7.0, tray_lead_s: 10.5}
+# Stream-sampler parameters (not shown to the agent).
+#   reach_far / reach_near: the y interval of each line that is within the arm's reach.
+#   tray_lead_s: nominal time at which the first pocket enters reach_near (offset +- reset.tray.offset).
+stream:
+  reach_far: [-0.35, 0.35]
+  reach_near: [-0.45, 0.45]
+  pick_share: 0.5
+  slack_s: 2.0
+  first_pick_s: 5.0
+  view_y: [-0.25, 0.65]           # one extra jar starts here, so the line is not empty at t = 0
+  train_head_y: -0.95             # nominal y of the most downstream carrier at t = 0 (behind the wall)
+  margin_y: 0.95                  # carriers exist from behind the downstream wall to behind the
+                                  # upstream wall for the whole time limit
+  carriers_per_body: 12           # carriers are grouped into driven bodies CarrierTrain<i>
+  cell_y: 0.80                    # inner faces of the cell walls: env.get_state() lists carriers,
+                                  # trays and jars only while they are inside |y| < cell_y
+  colors:                         # lid and ring colours (RGB)
+    rose: [0.86, 0.36, 0.52]
+    teal: [0.02, 0.52, 0.55]
+    gold: [0.88, 0.66, 0.12]
+# Observation cameras (_common.yaml `cameras`): `forward` behind and above the robot over both
+# lines; `left` on the guard looking up the far line toward the opening the jars come from; `right`
+# on the guard looking up the near line toward the opening the trays come from; plus `wrist`.
+cameras:
+  - {name: forward, eye: [-0.60, 0.0, 1.70], target: [0.04, 0.0, 0.05], focal_length: 26.0}
+  - {name: left, eye: [0.28, 0.10, 0.55], target: [0.15, 0.55, 0.07], focal_length: 15.0}
+  - {name: right, eye: [0.28, -0.10, 0.55], target: [-0.06, -0.55, 0.07], focal_length: 15.0}
+objects:
+  - {name: RobotStand, kind: static, shape: cuboid, size: [0.30, 0.30, 0.75], pos: [-0.45, 0.0, -0.375], color: [0.85, 0.86, 0.87]}
+  # Conveyors run along y; their carrying surfaces are at z = belt_z.
+  - name: FarConveyor             # jars on carriers, moving toward -y at v_in
+    kind: static
+    x: 0.16
+    belt_z: 0.05
+    belt_width: 0.090
+    belt_t: 0.020
+    guide_gap: 0.080              # between the inner faces of the side guides
+    guide_t: 0.006
+    guide_top_z: 0.068
+    length: 19.0
+    friction: [0.5, 0.4]
+    color: [0.10, 0.105, 0.11]
+  - name: NearConveyor            # gift trays, moving toward +y at v_out
+    kind: static
+    x: -0.06
+    belt_z: 0.05
+    belt_width: 0.140
+    belt_t: 0.020
+    guide_gap: 0.112
+    guide_t: 0.006
+    guide_top_z: 0.058
+    length: 19.0
+    friction: [0.5, 0.4]
+    color: [0.10, 0.105, 0.11]
+  - name: Carrier                 # puck: base disc + rim around a 3 mm locating recess
+    kind: kinematic
+    radius: 0.035
+    base_h: 0.012
+    recess_depth: 0.003
+    recess_r: 0.029               # inscribed radius of the recess wall (jar radius + 1 mm)
+    gap_z: 0.0005                 # puck underside above the belt
+    mass: 0.05
+    friction: [0.6, 0.5]
+    color: [0.16, 0.27, 0.42]
+  - name: Jar                     # glass body + lid, one rigid body; frame origin at the base centre
+    kind: rigid
+    radius: 0.028
+    height: 0.060
+    lid_radius: 0.029
+    lid_height: 0.012
+    mass: 0.16
+    friction: [0.7, 0.5]
+    color: [0.93, 0.93, 0.91]
+  - name: Tray                    # gift tray, pockets in a row along y; frame origin at the underside centre
+    kind: kinematic
+    width: 0.10                   # across the conveyor (x)
+    pocket_pitch: 0.075
+    end_margin: 0.0125            # tray length = pockets * pocket_pitch + 2 * end_margin
+    base_t: 0.004
+    inlay_t: 0.002                # coloured pocket floor
+    pocket_depth: 0.008
+    ring_w: 0.007                 # coloured ring around each pocket (capped by the wall between pockets)
+    gap_z: 0.0005
+    mass: 0.30
+    friction: [0.6, 0.5]
+    color: [0.95, 0.94, 0.90]
+reset:
+  speed: {scale: 0.05}            # both line speeds x (1 + U(-s, s))
+  carriers: {offset: 0.10}        # carrier train start offset, m
+  tray: {offset: 0.10}            # tray start offset, m
+  jar_mass: {scale: 0.10}
+tracked: [all Jar]
+limits:
+  # "Gripped": both fingers touch the jar (contact force > grading.contact_eps each) for grip_s in a row.
+  # jar_pushed / jar_tilted apply to a jar until that first happens. The reference seat is the jar's
+  # place on its carrier settle_s after the start (the lines jump to speed at t = 0 and a jar slips
+  # <= 0.5 mm in its recess; that is not a push), or earlier if the robot touches the jar before then.
+  - {channel: jar_pushed, limit: 0.010, unit: m, grip_s: 0.05, settle_s: 0.5, internal: [grip_s, settle_s],
+     measure: "for every jar, before it is first gripped (both fingers on it): horizontal displacement relative to its carrier",
+     text: "A jar that you have not yet gripped (held between both fingers) must not be pushed: it may not move more than {limit|mm} on its carrier."}
+  - {channel: jar_tilted, limit: 15.0, unit: deg,
+     measure: "same jars, same time: tilt from upright",
+     text: "A jar that you have not yet gripped may not tilt more than {limit|deg}."}
+  - {channel: grip, limit: 30.0, unit: N,
+     measure: "peak contact force (20 ms average) between any jar and either finger or the hand",
+     text: "A jar cracks if a finger or the hand presses on it with more than {limit|N}."}
+  - {channel: impact, limit: 0.4, unit: m/s,
+     measure: "largest contact-onset speed of a jar against anything (robot link, jar, carrier, tray, conveyor), relative to the body it hits",
+     text: "A jar cracks if it strikes anything faster than {limit|m/s}, measured relative to the body it strikes."}
+  - {channel: fall, limit: 0, unit: count, drop: 0.02,
+     measure: "jars that, while not gripped, have their lowest point more than `drop` below the belt tops (FarConveyor.belt_z)",
+     text: "Jars that fall off the conveyors: at most {limit|int}. A jar that is not in your gripper and whose lowest point is more than {drop|mm} below the top of the conveyor belts has fallen."}
+success:
+  # End-state terms hold over the final grading.final_hold_s (every step of it); jar pose in its tray's
+  # frame; "at rest" = the general rule (grading.static_lin_eps / static_ang_eps), relative to the tray.
+  - {name: all_kitted, xy_tol: 0.006, z_tol: 0.003, tilt_deg: 10.0,
+     text: "Every pocket of every tray holds a jar with a lid of the pocket's colour, standing in it: its base on the pocket floor (within {z_tol|mm}), its axis within {xy_tol|mm} of the pocket's centre, tilted no more than {tilt_deg|deg}, and at rest relative to its tray. A tray that has left the cell still counts."}
+  - {name: released,
+     text: "The robot touches nothing: no jar, carrier, tray or conveyor."}
+score:
+  - {stage: picked, weight: 0.40, mode: ever, dz: 0.03,
+     when: "per pocket (split equally): a jar of that pocket's colour gripped and lifted 30 mm above its seat on the carrier"}
+  - {stage: kitted, weight: 0.60, mode: final, when: "fraction of pockets correctly filled over the final second"}
+# Set: a cosmetics packing hall (scenes/timing/conveyor_kitting.py build_set).
+set:
+  floor: {material: epoxy_floor, size: 40.0}
+  background: {color: [0.06, 0.065, 0.07]}

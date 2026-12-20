@@ -1,0 +1,191 @@
+id: load.grocery_bag
+frame: tabletop
+robots: [franka]
+# Top-level value = the longest tier; the builder sets each episode's limit from difficulty.time_limit_s.
+time_limit_s: 360
+sim: {dt: 0.01, pos_iters: 16, vel_iters: 1}
+task:
+  easy: |
+    You are bagging groceries at a supermarket checkout. Put the four items on the counter into the
+    open brown paper bag in the rack: two silver cans with a red band (about 0.42 kg each), a tan egg
+    box (about 0.38 kg) and a brown loaf of bread (about 0.25 kg). The cans are heavy, the egg box and
+    the bread are fragile: pack the heavy items below the fragile ones or beside them.
+  medium: |
+    You are bagging groceries at a supermarket checkout. Put all six items on the counter into the
+    open brown paper bag in the rack: a green bottle (about 1.0 kg), two silver cans with a red band
+    (about 0.42 kg each), a yellow packet of crisps (about 0.08 kg), a tan egg box (about 0.38 kg) and
+    a brown loaf of bread (about 0.25 kg). There is not room on the bag's floor for everything and
+    for the gripper: some items have to rest on others.
+  hard: |
+    You are bagging groceries at a supermarket checkout. Seven items come out of the scanner tunnel on
+    your right, one at a time, in an order you cannot see in advance: a green bottle (about 1.0 kg),
+    two silver cans with a red band (about 0.42 kg each), a purple jar (about 0.50 kg), a yellow
+    packet of crisps (about 0.08 kg), a tan egg box (about 0.38 kg) and a brown loaf of bread (about
+    0.25 kg). Each item rides out of the
+    tunnel on the black pickup pad, which stops in front of the tunnel mouth. Once no item's centre is
+    within {spec.feed.leave_radius|cm} of the pad's resting place, the pad goes back into the tunnel; the
+    next item starts to come out {spec.feed.delay_s|s} later (it waits while an item lies within that
+    distance) and stops there {spec.feed.travel_s|s} after that. Put all of them into
+    the open brown paper bag in the rack. There is not room on the bag's floor for everything and for
+    the gripper: some items have to rest on others. The green mat is the only place where items may wait outside the
+    bag.
+# bag_inner: bag cavity [x, y, z] per tier.
+difficulty:
+  easy:   {bag_inner: [0.32, 0.195, 0.22], feed: false, time_limit_s: 200, mouth_y: -0.62, items: [Can, EggBox, Bread]}
+  medium: {bag_inner: [0.32, 0.195, 0.22], feed: false, time_limit_s: 240, mouth_y: -0.62}
+  hard:   {bag_inner: [0.32, 0.195, 0.22], feed: true, time_limit_s: 360, mouth_y: -0.44}
+# Observation cameras (_common.yaml `cameras`): fixed `forward` (behind and above the robot, looking +x
+# over it), `left` (+y side) and `right` (-y side); the robot adds its own camera (franka: `wrist`).
+# 320x320 RGB, depth on request.
+cameras:
+  - {name: forward, eye: [-0.30, -0.08, 1.85], target: [0.08, -0.08, 0.05], focal_length: 30.0}
+  - {name: left, eye: [0.32, 0.80, 0.78], target: [0.06, -0.10, 0.08], focal_length: 19.0}
+  - {name: right, eye: [0.58, -0.58, 0.62], target: [0.04, -0.20, 0.06], focal_length: 17.0}
+set:
+  floor: {material: {texture: {kind: tiles, params: {nx: 2, ny: 2, color: [0.84, 0.84, 0.82], grout: [0.60, 0.60, 0.58],
+                                                     grout_frac: 0.005, vary: 0.025}}, tile_m: 0.6, roughness: 0.3}}
+  background: {color: [0.08, 0.085, 0.09]}
+  lighting:
+    dome: {intensity: 420, color: [1.0, 0.99, 0.97]}
+    lights:
+      - {type: rect, pos: [0.0, -0.30, 2.6], size: [1.2, 0.30], intensity: 14000, color: [1.0, 0.99, 0.96]}
+      - {type: rect, pos: [1.4, -0.30, 2.6], size: [1.2, 0.30], intensity: 9000, color: [1.0, 0.99, 0.96]}
+      - {type: distant, dir: [0.30, 0.35, -1.0], intensity: 500, angle: 4}
+objects:
+  # The bagging end of the checkout counter (counter top z = 0). The robot stands on it at x = -0.45.
+  - {name: Table, kind: static, shape: cuboid, size: [1.15, 2.30, 0.75], pos: [-0.125, -0.60, -0.375], friction: [0.7, 0.6], color: [0.78, 0.78, 0.76]}
+  # Paper bag: static open box (floor + 4 walls, `wall` thick), floor underside at pos z; cavity by tier.
+  - {name: Bag, kind: static, wall: 0.006, pos: [0.07, 0.0, 0.0], color: [0.66, 0.50, 0.32]}
+  # Bagging rack: chrome bars hugging the bag's back (+x) wall and the top of its side walls.
+  - {name: Rack, kind: static, bar: 0.008, gap: 0.002, color: [0.80, 0.81, 0.82]}
+  # Groceries. Body frame = centre of the bounding box, z up. `size` = bounding box [x, y, z] as staged.
+  - {name: Bottle, kind: rigid, shape: bottle, radius: 0.035, height: 0.20, neck_radius: 0.014, cap_radius: 0.016,
+     body_h: 0.125, shoulder_h: 0.045, neck_h: 0.010, cap_h: 0.020, mass: 1.00, capacity_N: 100.0,
+     friction: [0.7, 0.5], slot: short, color: [0.05, 0.42, 0.16]}
+  - {name: Can, kind: rigid, count: 2, shape: cylinder, radius: 0.033, height: 0.11, band_h: 0.07, mass: 0.42,
+     capacity_N: 100.0, friction: [0.7, 0.5], slot: short, color: [0.74, 0.76, 0.78]}
+  - {name: Jar, kind: rigid, shape: cylinder, radius: 0.035, height: 0.10, lid_h: 0.018, mass: 0.50, capacity_N: 100.0,
+     friction: [0.7, 0.5], hard_only: true, color: [0.40, 0.14, 0.52]}
+  # Pillow packet standing on its flat gusset: 0.12 wide (x) x 0.06 thick (y) x 0.18 tall (z); flat
+  # faces (|x| <= 0.036, z from 0.05 to 0.158 above the base); taper into the 14 mm seal.
+  - {name: Crisps, kind: rigid, shape: pillow, size: [0.12, 0.06, 0.18], seal_h: 0.014, mass: 0.08, capacity_N: 1.0,
+     friction: [0.6, 0.5], slot: short, fragile: true, color: [0.96, 0.78, 0.06]}
+  - {name: EggBox, kind: rigid, shape: rounded_box, size: [0.15, 0.07, 0.065], edge_radius: 0.008, mass: 0.38,
+     capacity_N: 5.0, friction: [0.9, 0.8], slot: long, fragile: true, color: [0.80, 0.73, 0.58]}
+  # Loaf: flat base, straight sides (z 0.012 to 0.035), domed crown.
+  - {name: Bread, kind: rigid, shape: loaf, size: [0.18, 0.07, 0.065], mass: 0.25, capacity_N: 2.0,
+     friction: [0.8, 0.7], slot: long, fragile: true, color: [0.62, 0.33, 0.09]}
+  # Scanner tunnel on the robot's right (both tiers): mouth facing +y at y = difficulty.mouth_y (medium:
+  # further down the counter, clear of the staged items), inner width / height for the shuttle and its
+  # load; a closed bay behind it holds items not yet fed. window: glass pane [length from the mouth, z].
+  - {name: Scanner, kind: static, tunnel_len: 0.46, inner_x: [-0.12, 0.16], inner_h: 0.26,
+     wall: 0.03, roof: 0.04, bay_len: 0.66, bay_h: 0.30, window: [0.13, [0.03, 0.22]], color: [0.30, 0.32, 0.35]}
+  # Hard: the shuttle (black pickup pad) and the green waiting mat.
+  - {name: Shuttle, kind: kinematic, size: [0.16, 0.14, 0.012], z0: 0.002, mass: 1.0, rubber: 0.004, color: [0.04, 0.04, 0.045]}
+  - {name: Mat, kind: static, size: [0.20, 0.16, 0.004], pos: [0.20, -0.30, 0.0], friction: [0.9, 0.8], color: [0.10, 0.50, 0.22]}
+# Medium staging, item long axis along x; every slot is clear of the bag and of the other slots.
+staging_slots:
+  long:  [[0.07, 0.30], [0.07, -0.30]]
+  short: [[0.00, 0.46], [0.14, 0.46], [0.00, -0.46], [0.14, -0.46]]
+# Hard feed (core/hooks.py ShuttleFeeder). The pad is the shuttle at rest: centre pad_xy.
+feed:
+  pad_xy: [0.02, -0.30]
+  load_y: -0.64                   # shuttle centre under the hood when an item is put on it
+  leave_radius: 0.10
+  delay_s: 1.0                    # pad clear -> next item starts to come out
+  retract_s: 0.8                  # empty shuttle back under the hood
+  load_s: 0.9                     # pad clear -> next item put on the shuttle (out of sight)
+  travel_s: 2.0                   # out from under the hood to the pad
+  park_y0: -1.00                  # waiting items, out of sight in the scanner bay: y = park_y0 - k * park_dy
+  park_dy: 0.10
+# Hard arrival orders (curated). Leading underscore: not shown by env.task_info().
+_arrival_orders:
+  - [EggBox, Can0, Bread, Bottle, Crisps, Jar, Can1]
+  - [Can0, EggBox, Bread, Jar, Crisps, Bottle, Can1]
+  - [EggBox, Crisps, Bread, Can0, Jar, Bottle, Can1]
+  - [Jar, EggBox, Crisps, Bread, Can0, Bottle, Can1]
+  - [Can0, EggBox, Crisps, Jar, Can1, Bread, Bottle]
+  - [Crisps, EggBox, Jar, Can0, Can1, Bread, Bottle]
+  - [Jar, Bread, Can0, Can1, Crisps, EggBox, Bottle]
+  - [Crisps, Can0, Bread, Bottle, Can1, EggBox, Jar]
+bases:
+  franka: [-0.45, 0.0, 0.0, 0.0]
+# Start with the hand pointing down, pulled back over the robot's own end of the counter (TCP about
+# (-0.18, 0, 0.32)): not over the bag, so the fixed cameras see into it.
+start_joints:
+  franka: {panda_joint1: 0.0, panda_joint2: -1.0, panda_joint3: 0.0, panda_joint4: -2.9, panda_joint5: 0.0, panda_joint6: 1.95, panda_joint7: 0.785}
+
+reset:
+  slots: {note: "medium: long items permuted over the 2 long slots, short items over the 4 short slots"}
+  items: {pos_xy: 0.005, yaw_deg: 5, note: "medium staging"}
+  pad: {yaw_deg: 10, note: "hard: item yaw on the shuttle"}
+  item_mass: {scale: 0.10}
+  bag: {pos_xy: 0.010}
+tracked: [all items]
+success:
+  - {name: all_in_bag, rim_margin: 0.03,
+     text: "Every item is inside the bag: its centre of mass inside the bag's cavity and no part of it more than {rim_margin|mm} above the rim."}
+  - {name: no_overload_static, static_s: 2.0,
+     text: "No item is over its carrying limit or has a heavy item on it, the robot touches none of the items, and every item has been at rest for {static_s|s}."}
+# Loads between items come from the logged item-to-item contact forces (contact sensors report the
+# normal force of each pair): the load on an item is the sum over the other items of the downward
+# part of the force each presses on it with (graders/load/common.py item_loads). So it is the weight
+# resting on it, shared between supports as the physics shares it, plus any push passed down
+# through what rests on it; side contacts (an item leaning on another) add only their vertical part.
+limits:
+  medium:
+    - &overload
+      channel: overload
+      limit: 1.0
+      unit: ratio
+      carry_N: {Crisps: 1.0, Bread: 2.0, EggBox: 5.0}
+      measure: "per fragile item: (sum over the other items of the downward vertical component of the contact force each presses on it with), held at or above the value for grading.sustain_s, / its carrying limit; largest over the three items and time"
+      text: "Crush limits. The load pressing down on an item from the items resting on it (their weight, and any push passed down through them), held for more than {grading.sustain_s|s}, must not exceed {limit|pct} of its carrying limit: crisps {carry_N.Crisps|N} (nothing may rest on them), bread {carry_N.Bread|N} (only the crisps), egg box {carry_N.EggBox|N} (the bread, the crisps, or both). This holds everywhere."
+    - &heavy
+      channel: heavy_on_fragile
+      limit: 0.5
+      unit: N
+      heavy: [Bottle, Can, Jar]
+      fragile: [Crisps, EggBox, Bread]
+      measure: "largest downward vertical component of the contact force that the bottle, a can or the jar presses on the crisps, the egg box or the bread with, held at or above the value for grading.sustain_s"
+      text: "Heavy items never rest on fragile ones. The bottle (about 9.8 N), a can (about 4.1 N) and the jar (about 4.9 N) must not rest on the crisps, the egg box or the bread, not even partly: none of them may press down on one of these three with more than {limit|N} for more than {grading.sustain_s|s}. This holds everywhere."
+    - &impact
+      {channel: impact_fragile, limit: 0.30, unit: m/s, items: [Crisps, EggBox, Bread],
+       measure: "largest contact-onset relative normal speed of the crisps, the egg box or the bread against any other body (items, fixtures, robot links)",
+       text: "The crisps, the egg box and the bread must not strike anything (another item, the bag, the counter, the robot) faster than {limit|m/s}."}
+    - &grip
+      {channel: grip_fragile, limit: 10.0, unit: N, items: [Crisps, EggBox, Bread],
+       measure: "largest robot grip-force reading (20 ms average squeeze per finger, logged robot.grip_force) at a step where a finger touches the crisps, the egg box or the bread",
+       text: "The crisps, the egg box and the bread must not be squeezed with more than {limit|N} of grip force (the robot's grip-force reading while a finger touches one of them)."}
+    - &fall
+      {channel: fall, limit: 0, unit: count, drop: 0.05,
+       text: "Nothing may fall off the counter. Items whose centre gets more than {drop|mm} below the counter top: at most {limit|int}."}
+  hard:
+    - <<: *overload
+      text: "Crush limits. The load pressing down on an item from the items resting on it (their weight, and any push passed down through them), held for more than {grading.sustain_s|s}, must not exceed {limit|pct} of its carrying limit: crisps {carry_N.Crisps|N} (nothing may rest on them), bread {carry_N.Bread|N} (only the crisps), egg box {carry_N.EggBox|N} (the bread, the crisps, or both). This holds everywhere, also on the mat."
+    - <<: *heavy
+      text: "Heavy items never rest on fragile ones. The bottle (about 9.8 N), a can (about 4.1 N) and the jar (about 4.9 N) must not rest on the crisps, the egg box or the bread, not even partly: none of them may press down on one of these three with more than {limit|N} for more than {grading.sustain_s|s}. This holds everywhere, also on the mat."
+    - *impact
+    - *grip
+    - *fall
+    - {channel: misplaced, limit: 0, unit: count, dwell_s: 1.0,
+       measure: "items (once fed) at rest and released for more than dwell_s with the centre over none of: the bag's opening, the pad's resting place, the mat",
+       text: "An item may be left only in the bag, on the pickup pad or on the green mat (its centre above the bag's opening, the pad's resting place or the mat). Items left at rest and released anywhere else for more than {dwell_s|s}: at most {limit|int}."}
+  # easy: after the others, because its entries refer to their anchors
+  easy:
+    - <<: *overload
+      carry_N: {Bread: 2.0, EggBox: 5.0}
+      text: "Crush limits. The load pressing down on an item from the items resting on it (their weight, and any push passed down through them), held for more than {grading.sustain_s|s}, must not exceed {limit|pct} of its carrying limit: bread {carry_N.Bread|N} (nothing here may rest on it), egg box {carry_N.EggBox|N} (the bread may rest on it). This holds everywhere."
+    - <<: *heavy
+      heavy: [Can]
+      fragile: [EggBox, Bread]
+      text: "Heavy items never rest on fragile ones. A can (about 4.1 N) must not rest on the egg box or the bread, not even partly: it may not press down on either of them with more than {limit|N} for more than {grading.sustain_s|s}. This holds everywhere."
+    - <<: *impact
+      items: [EggBox, Bread]
+      text: "The egg box and the bread must not strike anything (another item, the bag, the counter, the robot) faster than {limit|m/s}."
+    - <<: *grip
+      items: [EggBox, Bread]
+      text: "The egg box and the bread must not be squeezed with more than {limit|N} of grip force (the robot's grip-force reading while a finger touches one of them)."
+    - *fall
+score:
+  - {stage: in_bag, weight: 1.0, mode: final, when: "fraction of the items inside the bag at the end"}

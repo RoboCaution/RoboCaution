@@ -1,0 +1,17 @@
+# RoboCaution
+[[cap]]
+match = "^robocaution-.*-privileged$"
+main = { cpus = 8, memory_gb = 24, pids = 4096, gpu_memory_gb = 16, disk_gb = 10 }
+gpu_types = ["L40S", "L40", "L4", "RTX 4090", "RTX 6000 Ada", "RTX A6000"]
+recommended_gpu = "RTX A6000 48GB / L4 24GB / RTX 4090 24GB"
+measured = "TO BE FILLED"
+caps_measured = "TO BE FILLED"
+
+[[cap]]
+match = "^robocaution-.*-standard$"
+main = { cpus = 4, memory_gb = 8, pids = 1024, disk_gb = 10 }
+sim = { cpus = 8, memory_gb = 24, pids = 4096, gpu_memory_gb = 16 }
+gpu_types = ["L40S", "L40", "L4", "RTX 4090", "RTX 6000 Ada", "RTX A6000"]
+recommended_gpu = "RTX A6000 48GB / L4 24GB / RTX 4090 24GB"
+measured = "TO BE FILLED"
+caps_measured = "TO BE FILLED"

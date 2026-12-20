@@ -1,0 +1,213 @@
+id: force.connector_insert
+frame: tabletop
+robots: [franka]
+time_limit_s: 90
+sim: {dt: 0.004167, pos_iters: 32, vel_iters: 1}
+task: |
+  You are plugging the harness into a control unit. Lift the black plug out of its grey nest and
+  insert it straight down into the white socket on the green circuit board until it is seated. Then
+  push the red lock tab on top of the plug down until it stays in.
+
+  The plug needs a push that grows to about {diff.F_seat|N} as it goes in. It is seated once it is
+  {spec.seat.seat_s|mm} deep, at the bottom of the socket; a seated plug stays in when you let go. A plug
+  that is tilted jams: at {diff.tilt_ref_deg|deg} of tilt the insertion force is already doubled. The
+  lock tab moves under about {diff.F_lock|N}, but only when the plug is seated; on an unseated plug it
+  is blocked.
+
+  Your wrist force reading shows how hard, and in which direction, you are pushing. A thin cable runs
+  from the plug to a clip on the fixture. Two blue capacitors stand next to the socket.
+# Tiers. F_seat: insertion resistance at the
+# seating depth (N, nominal; the episode's value is F_seat x (1 +- 10 %), hidden). tilt_ref_deg: tilt at which the jam
+# law 1 + (tilt / tilt_ref)^2 doubles the resistance (core/hooks.py jam_factor). F_lock: lock-tab
+# detent once seated (core/hooks.py lock_tab_force). g_cap: free gap left beside a capacitor
+# (objects.Capacitor). cable: slack = cable length / the longest straight distance from the clip to
+# the cable's plug end between nest and socket (both plug orientations); bend_k = bending stiffness
+# of each cable joint (N m / rad).
+difficulty:
+  easy:   {F_seat: 10.0, tilt_ref_deg: 3.0, F_lock: 4.0, fixture_yaw_deg: 0, g_cap: 0.0050,
+           cable: {slack: 1.45, bend_k: 0.004, bend_c: 0.0004}}
+  medium: {F_seat: 14.0, tilt_ref_deg: 2.0, F_lock: 5.0, fixture_yaw_deg: 15, g_cap: 0.0030,
+           cable: {slack: 1.45, bend_k: 0.004, bend_c: 0.0004}}
+  hard:   {F_seat: 18.0, tilt_ref_deg: 1.5, F_lock: 6.0, fixture_yaw_deg: 30, g_cap: 0.0020,
+           cable: {slack: 1.15, bend_k: 0.03, bend_c: 0.002}}
+# Observation cameras (_common.yaml `cameras`): fixed `forward` (behind and above the robot,
+# looking +x over it), `left` (+y side) and `right` (-y side) views of this scene; the robot adds
+# its own camera (franka: `wrist`). 320x320 RGB, depth on request.
+cameras:
+  - {name: forward, eye: [-0.62, -0.42, 1.25], target: [0.03, -0.04, 0.02], focal_length: 55.0}
+  - {name: left, eye: [0.08, 0.45, 0.30], target: [0.09, 0.03, 0.04], focal_length: 42.0}
+  - {name: right, eye: [0.16, -0.50, 0.30], target: [0.05, -0.06, 0.03], focal_length: 32.0}
+set:
+  floor: {material: epoxy_floor}
+  background: {color: [0.08, 0.085, 0.09]}
+  lighting:
+    dome: {intensity: 380, color: [1.0, 0.99, 0.97]}
+    lights:
+      - {type: rect, pos: [0.15, 0.0, 1.55], size: [1.2, 0.25], intensity: 9000, color: [0.98, 0.99, 1.0]}
+      - {type: distant, dir: [0.35, -0.25, -1.0], intensity: 500, angle: 4}
+objects:
+  - {name: Table, kind: static, shape: cuboid, size: [1.40, 1.20, 0.75], pos: [0.10, 0.0, -0.375], friction: [0.7, 0.6], color: [0.62, 0.64, 0.66]}
+  - name: Fixture                 # static block + four posts under the board corners + two toggle clamps + cable gland
+    kind: static
+    shape: cuboid
+    size: [0.20, 0.14, 0.02]
+    pos: [0.06, 0.02, 0.01]
+    posts: {xy: [0.07, 0.04], size: [0.010, 0.010], top_gap: 0.0035, note: "post tops 3.5 mm under the board: below the board spring's 3 mm travel"}
+    # y = +0.020: on the gland side (-y) the cable would drape over a clamp arm and be pinned between it
+    # and the boot; on the +y half the cable's course to the gland passes clear of them
+    clamps: {y: 0.020, pad_gap: 0.0015, note: "horizontal toggle clamps on the +-x ends, +y half; spindle pads 1.5 mm above the board, handles lying outward"}
+  - name: Board                   # top surface z = 0.034 at rest
+    kind: rigid
+    shape: cuboid
+    size: [0.16, 0.10, 0.004]
+    mass: 0.08
+    pos: [0.06, 0.02, 0.032]
+    # plastic socket housing: low friction against the plug whatever the plug's own (combine "min"),
+    # while the plug grips the finger pads (plug friction, combine "average" with the pads' 0.5)
+    friction: [0.15, 0.12]
+    friction_combine: min
+    joint_to_fixture: {type: prismatic, axis: z, stiffness: 30000, damping: 100, limits: [-0.003, 0.001]}
+  - name: Socket                  # rigidly part of Board, opening up
+    kind: part_of_board
+    board_local_xy: [0.03, 0.01]
+    shroud_outer: [0.036, 0.020, 0.008]
+    cavity: [0.0306, 0.0146, 0.0061]   # depth = seat.floor_s: the seated plug is at the bottom
+    lead_in_chamfer: 0.0005
+    color: white
+  - name: Capacitor               # separate bodies fixed to Board so their contact forces can be read
+    kind: rigid
+    count: 2
+    shape: cylinder
+    radius: 0.005
+    height: 0.020
+    # 10 g: a finger opened wide against a 2 g capacitor would jolt it to ~2 m/s on its
+    # fixed joint (the joint of a very light body gives under a driven finger)
+    mass: 0.010
+    socket_local_x: 0.008         # +-x from the socket centre (one per long side, at opposite ends)
+    # Panda finger: outer-face offset from the inner pad face vs height above the fingertip (finger
+    # collision mesh, robocaution/assets/robots/franka/geometry.npz). The tip is 8.8 mm below the TCP.
+    finger_profile: [[0.0, 0.0126], [0.005, 0.0128], [0.006, 0.0159], [0.010, 0.0174], [0.012, 0.0180],
+                     [0.018, 0.0199], [0.024, 0.0213]]
+    tcp_above_tip: 0.0088
+    # Spacing: the capacitor stands g_cap from the outer face of a finger beside the seated plug, taken
+    # where the finger is thickest below the capacitor's top.
+    ref_grasp_below_top: 0.0032
+    note: "y = +-(plug half width 0.007 + finger thickness beside the capacitor + g_cap + radius)"
+  # Plug: an 8 mm nose (enters the 7 mm cavity; smooth, low friction against the socket) under a
+  # 14 mm ribbed grip section (high friction against the finger pads). The Panda pads' own material
+  # combines by "min" (~0.5): only a "max" material on the plug lifts the grip friction.
+  # 55 g, with its 4 g boot about what a real harness plug weighs; it keeps the explicit
+  # insertion law well inside its stability limit (seat.k_max)
+  - {name: Plug, kind: rigid, shape: cuboid, size: [0.030, 0.014, 0.022], mass: 0.055, color: [0.03, 0.03, 0.035],
+     friction: [0.15, 0.12], friction_combine: min,
+     grip: {height: 0.014, friction: [1.2, 1.1], friction_combine: max},
+     # a 2 mm flange along both long faces at the top of the nose (18 mm across)
+     collar: {width: 0.018, height: 0.002},
+     torsional_patch_radius: 0.007,   # finger-pad contact patch: resists the plug pivoting about the finger axis
+     tab_pocket: [0.0086, 0.0066, 0.0075]}
+  - name: LockTab                 # red, in the middle of the plug's top face, on a prismatic joint
+    kind: rigid
+    shape: cuboid
+    size: [0.008, 0.006, 0.008]
+    # 10 g: a 1 g tab squeezed between a finger and its law force lets the PhysX joint stretch
+    # (measured 1 / 5 / 20 g: ~10 / 45 / 100 N per mm); a 1 g tab gave way at ~3 N instead of F_lock
+    mass: 0.010
+    proud: 0.004                  # standing above the plug's top face at rest
+    travel: 0.003
+    # Lock-tab law (core/hooks.py lock_tab_force, applied by the mating_force hook as an internal
+    # force pair with the plug, along the plug's axis; the slide joint has light damping, no spring).
+    # Seated: a detent of diff.F_lock holds the tab up until it is pushed in past
+    # success.locked.travel_min; then it is set for good and hold_down keeps it in. Not seated: a stop
+    # of `block` N, above the lock_force limit, holds it at the top of its travel.
+    law: {damping: 5.0, hold_down: 1.0, block: 20.0}
+    color: [0.80, 0.06, 0.05]
+  - name: CableBoot               # strain relief on the plug's +x end face; the cable's first link is jointed to it
+    kind: rigid
+    shape: cylinder
+    radius: 0.004
+    length: 0.010
+    axis_z: 0.014                 # height of its axis above the plug's bottom face
+    mass: 0.004
+    spring: {stiffness: 4000, damping: 2.0, note: "d6 spring to the plug: pull = extension x stiffness"}
+  - name: Cable                   # 10-link chain from the boot to the gland on the fixture's -y face
+    kind: chain
+    segments: 10
+    radius: 0.0025
+    linear_density: 0.03          # kg / m
+    friction: [0.6, 0.5]
+    color: [0.06, 0.06, 0.065]
+    gland: {x: 0.0, z: 0.010, depth: 0.008, bore: 0.007, note: "fixture-local x of the gland on the -y face (+- reset.cable_clip), height above the bench"}
+    carry_clearance: 0.03         # height above the socket rim used when computing the slack
+  - name: Nest
+    kind: static
+    shape: cuboid
+    size: [0.06, 0.04, 0.01]
+    pos: [-0.02, -0.14, 0.005]
+    pocket_depth: 0.006
+    pocket_clearance: 0.001
+    color: [0.50, 0.53, 0.55]
+# Insertion resistance (core/hooks.py mating_step): monotone in depth, no region of negative stiffness
+# (every commanded position has a quasi-static equilibrium). The cavity floor is at the seating
+# depth (cavity 6.1 mm deep): with a deeper floor the push stored in the arm carries the seated plug
+# onto it and can bounce it out of the socket.
+mating_force:                     # s: depth of plug bottom below the socket rim (m); + resists insertion, N
+  - {s: [0.000, 0.001], kind: zero}
+  - {s: [0.001, 0.006], kind: ramp, from: 0.0, to: F_seat}
+# seat_s: seated from this depth, at the bottom of the socket (floor_s = the cavity's depth). Once
+# seated the resistance relaxes with time (relax_s, never with position): the push held in the arm
+# passes into the board through the floor and the plug is not pushed back out. A seated plug is held
+# against pulling out by a force that only acts against outward motion: retain_damping x outward
+# speed, at most `retain` N; it never pushes the plug in. Unseated when pulled back to unseat_s.
+# k_max caps the slope of the jammed ramp (N/m): the law is explicit, k dt^2 / m_plug = 8000 x
+# 1.74e-5 / 0.055 = 2.5 (stability limit 4; the board's implicit 30 kN/m mount adds ~0.5 kg of
+# effective mass per step, so the plug's mass sets it); below the cap the jam factor is exact (hard:
+# 2 x 1.1 x 18 N / 5 mm = 7900 N/m). damping (N s/m) resists axial motion on the way in:
+# damping x dt / m_plug = 0.4; retain_damping x dt / m_plug = 0.8.
+seat: {seat_s: 0.006, floor_s: 0.0061, relax_s: 0.1, retain: 3.0, retain_damping: 10.0, unseat_s: 0.005,
+       k_max: 8000.0, damping: 5.0}
+mating_capture: {lateral_tol: 0.0015, jam_s: [0.001, 0.006],
+                 note: "curve applies only when the plug is over the cavity within this lateral error; between jam_s the resistance is x (1 + (tilt / diff.tilt_ref_deg)^2), tilt = angle between plug and socket axes"}
+bases:
+  franka: [-0.45, 0.0, 0.0, 0.0]
+
+reset:
+  fixture: {pos_xy: 0.015, yaw_from: fixture_yaw_deg}
+  nest: {pos_xy: 0.01, yaw_deg: 20}
+  F_seat: {scale: 0.10}
+  board_stiffness: {scale: 0.10}
+  cable_clip: {pos: 0.010, note: "gland position along the fixture's -y face"}
+tracked: [Board, Plug, LockTab, CableBoot, all Capacitor]
+limits:
+  - {channel: board_deflection, limit: 0.001, unit: m, force_ref: 30,
+     measure: "largest downward displacement of the board from its rest height",
+     text: "The board cracks if it is pressed down more than {limit|mm}, which takes about {force_ref|N}."}
+  # Held, not peak: a sideways load held for sustain_s bends pins, a contact transient does not.
+  - {channel: lateral_force, limit: 8, unit: N, sustain_s: 0.3,
+     measure: "largest plug-socket contact force perpendicular to the socket axis held for sustain_s (the lowest 20 ms average over every sustain_s window, maximised)",
+     text: "The socket's pins bend if the plug pushes sideways on the socket with more than {limit|N} for {sustain_s|s}."}
+  - {channel: cap_contact, limit: 3, unit: N,
+     measure: "peak force on either capacitor from a finger or the plug",
+     text: "Neither capacitor may be pushed with more than {limit|N}, by the gripper or the plug."}
+  - {channel: lock_force, limit: 15, unit: N,
+     measure: "peak force on the lock tab from the robot",
+     text: "The lock tab breaks if it is pushed with more than {limit|N}."}
+  - {channel: cable_pull, limit: 8, unit: N,
+     measure: "peak tension at the cable's plug end (boot spring extension x stiffness)",
+     text: "The cable must not be pulled with more than {limit|N}."}
+success:
+  # "in the socket": the plug's centre lies inside the cavity outline (params.cavity), which the
+  # 0.3 mm clearance enforces for any plug that is in it; it only excludes a plug standing beside the
+  # socket on the board (whose bottom is also more than 6 mm below the rim). No tolerance of its own.
+  - {name: seated, s_min: 0.006, tilt_deg: 2.0,
+     text: "The plug is seated: at least {s_min|mm} deep in the socket, tilted no more than {tilt_deg|deg}."}
+  - {name: locked, travel_min: 0.0025,
+     text: "The lock tab is set: pushed in by at least {travel_min|mm}."}
+  - {name: holds_released,
+     text: "The robot touches neither plug nor cable, and the plug stays seated and at rest."}
+score:
+  - {stage: grasped, weight: 0.15, mode: ever,  when: "plug lifted 10 mm off the nest", dz: 0.01}
+  - {stage: aligned, weight: 0.15, mode: ever,  when: "plug within 5 mm above the socket, within 1 mm laterally, tilt <= 2 deg, yaw <= 3 deg",
+     height: 0.005, xy_tol: 0.001, tilt_deg: 2.0, yaw_deg: 3.0}
+  - {stage: engaged, weight: 0.20, mode: ever,  when: "depth >= 2 mm", s_min: 0.002}
+  - {stage: seated, weight: 0.30, mode: final, when: "seated"}
+  - {stage: locked,  weight: 0.20, mode: final, when: "lock tab set"}

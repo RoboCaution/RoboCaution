@@ -1,0 +1,200 @@
+id: tool.chip_rake
+frame: tabletop
+robots: [franka]
+bases: {franka: [-0.60, 0.0, 0.0, 0.0]}   # 0.15 m further back than the usual -0.45
+# Top-level value = the longest tier; the builder sets each episode's limit from difficulty.time_limit_s.
+time_limit_s: 270
+sim: {dt: 0.005, pos_iters: 32, vel_iters: 4}   # vel_iters 4: with 1 a slug standing on its edge in the bin jitters
+task:
+  easy: |
+    You are cleaning out a milling machine after a job. Use the chip rake (orange handle, on its rest
+    at the front right) to get every piece of grey aluminium scrap off the machine table and into the
+    green chip bin below the chute at the table's front edge.
+
+    The blue locating sleeve belongs to the fixture and stays on the table; it may be moved around.
+    Part of the table is under the spindle head, where only the rake reaches. The dark slot in the
+    table is the open coolant drain. The slim post with the ruby tip is the touch probe.
+    {diff.bin_text}
+  medium: &task |
+    You are cleaning out a milling machine after a job. Use the chip rake (orange handle, on its rest
+    at the front right) to get every piece of grey aluminium scrap off the machine table and into the
+    green chip bin below the chute at the table's front edge.
+
+    The blue locating sleeves belong to the fixture and stay on the table; they may be moved around.
+    Part of the table is under the spindle head, where only the rake reaches. The dark slot in the
+    table is the open coolant drain. The slim post with the ruby tip is the touch probe.
+    {diff.bin_text}
+  hard: *task
+# Counter frame: z = 0 is the machine-table top, the robot base
+# stands at the enclosure's front opening. Everything of the machine (table, head, probe, drain, bin
+# rail, rake rest, set) is shifted by one sampled offset along y (reset.station).
+difficulty:
+  easy:
+    time_limit_s: 180
+    scrap: {bar: 2, slug: 2}
+    sleeves: 1
+    hooked_pairs: 0
+    clusters: [2, 2]
+    cluster_radius: 0.040
+    probe_cluster: false
+    bin_offset: 0.0
+    bin_text: ""
+  medium:
+    time_limit_s: 180
+    scrap: {bar: 3, slug: 3, angle: 2}
+    sleeves: 3
+    hooked_pairs: 0
+    clusters: [2, 3]            # number of clusters, inclusive range
+    cluster_radius: 0.050
+    probe_cluster: false        # a cluster between the probe and the rear rim
+    bin_offset: 0.0             # bin displacement along the rail from under the chute (m)
+    bin_text: ""
+  hard:
+    time_limit_s: 270
+    scrap: {bar: 3, slug: 2, angle: 2, channel: 2, tangle: 3}
+    sleeves: 5
+    hooked_pairs: 1             # each pair: an L-angle with one leg inside a U-channel
+    clusters: [3, 3]
+    cluster_radius: 0.060
+    probe_cluster: true
+    bin_offset: 0.20
+    bin_text: >-
+      The bin has been pushed aside on its rail and is not under the chute. It can be pushed along
+      the rail with the rake or the gripper.
+# Observation cameras (_common.yaml `cameras`): fixed `forward` (behind and above the robot,
+# looking +x over it), `left` (+y side) and `right` (-y side) views of this scene; the robot adds
+# its own camera (franka: `wrist`). 320x320 RGB, depth on request.
+cameras:
+  - {name: forward, eye: [-0.85, 0.08, 1.50], target: [0.08, -0.08, 0.0], focal_length: 22.0}
+  - {name: left, eye: [-0.10, 0.60, 0.62], target: [0.12, -0.10, 0.0], focal_length: 12.5}
+  - {name: right, eye: [-0.10, -0.50, 0.62], target: [0.12, 0.04, 0.0], focal_length: 12.5}
+  - {name: low, eye: [-0.19, 0.27, 0.055], target: [0.30, -0.04, 0.0], focal_length: 12.0, note: "at table height at the front left corner of the machine table, looking across the table under the spindle head"}
+set:
+  floor: {material: epoxy_floor}
+  background: {color: [0.07, 0.075, 0.08]}
+  lighting:
+    dome: {intensity: 300, color: [1.0, 0.98, 0.95]}
+    lights:
+      - {type: rect, pos: [-1.2, 0.0, 2.4], size: [1.2, 0.4], intensity: 9000, color: [1.0, 0.97, 0.92]}
+      - {type: rect, pos: [0.15, 0.05, 1.20], size: [0.70, 0.35], intensity: 7000, color: [1.0, 0.99, 0.97]}
+      - {type: rect, pos: [0.24, 0.0, 0.104], size: [0.18, 0.50], intensity: 2500, color: [1.0, 0.99, 0.96], shadow: false}
+      - {type: distant, dir: [0.35, -0.25, -1.0], intensity: 250, angle: 4}
+objects:
+  - name: MachineTable          # one static compound: plate with the drain slot, rim, chute lip, saddle, sump
+    kind: static
+    x: [-0.15, 0.36]            # front edge (robot side) .. rear edge
+    y_task: [-0.30, 0.30]       # task area, bounded by the rim (left, right, rear, front except the chute)
+    y_full: [-0.47, 0.60]       # the machine table runs on: rake rest at its right end, vise at its left end
+    thickness: 0.06
+    rim: {height: 0.008, width: 0.010}
+    chute: {y: -0.14, width: 0.20, lip_length: 0.035, lip_drop: 0.022, lip_thickness: 0.006, cheek_height: 0.010, cheek_width: 0.004}   # 32 deg: steeper than the pieces' friction angle (26.6 deg)
+    saddle: {x: [-0.14, 0.34], y: [-0.30, 0.30]}
+    t_slots: {x: [-0.075, 0.025, 0.125, 0.225, 0.325], width: 0.014, note: "flush slot covers, printed"}
+    friction: [0.5, 0.4]
+    color: [0.34, 0.35, 0.36]
+  - name: Drain                 # through-slot in the plate, sump below
+    center: [0.05, 0.10]        # x, y
+    size: [0.10, 0.04]          # x, y
+    sump_floor_z: -0.31
+  - name: SpindleHead           # fixed; its chip shroud is the low housing over the rear of the table
+    kind: static
+    shroud: {x: [0.12, 0.42], y: [-0.30, 0.30], z: [0.11, 0.22]}
+    head: {x: [0.16, 0.56], y: [-0.17, 0.17], z: [0.22, 0.80]}
+    color: [0.30, 0.32, 0.34]
+  - name: Probe                 # fixed post + stylus on a spring
+    center: [0.24, -0.075]
+    post: {radius: 0.015, height: 0.050}
+    stylus: {radius: 0.003, length: 0.026, tip_radius: 0.004, gap: 0.001, mass: 0.010, stiffness: 2000.0, damping: 5.0}
+  - name: Bin                   # green chip bin on a rail below the chute
+    kind: rigid
+    outer: [0.16, 0.24, 0.12]   # x, y (along the rail), z; spans the 0.20 m chute
+    wall: 0.003
+    x_center: -0.255
+    floor_z: -0.160             # underside of the bin (rim at -0.04, 15 mm under the lip where its wall passes)
+    mass: 0.8
+    friction: [0.5, 0.4]
+    rail_damping: 10.0          # N s/m along the rail
+    travel: [-0.36, 0.08]       # bin centre y range along the rail (before the station offset)
+  - name: Rail
+    kind: static
+    y: [-0.53, 0.25]
+    size: [0.030, 0.024]        # x width, z height; top 1 mm under the bin
+    stop: [0.020, 0.030, 0.030] # end-stop block (y, x, z above the rail top)
+  - name: Rake
+    kind: rigid
+    shaft_length: 0.30
+    blade: [0.004, 0.12, 0.030] # x thickness, y width, z height
+    rest_handle_xy: [-0.09, -0.385]   # handle centre on its rest; shaft along +x
+    torsional_patch_radius: 0.008   # m, contact patch for torsional friction (finger pads on the handle)
+  - name: RakeRest
+    kind: static
+    size: [0.42, 0.14, 0.006]   # plate
+    lip: [0.006, 0.006]         # side lips: width, height above the plate
+    center_xy: [0.065, -0.385]
+  - name: Scrap
+    kind: rigid
+    friction: [0.5, 0.4]
+    torsional_patch_radius: 0.004   # contact patch for torsional friction; without it a slug standing on its edge in the bin jitters at ~0.06 rad/s forever
+    color: [0.72, 0.73, 0.75]
+    shapes:
+      bar:     {size: [0.040, 0.012, 0.012], mass: 0.0156}
+      slug:    {radius: 0.012, height: 0.010, sides: 10, mass: 0.0122}   # 10-sided prism (circumradius)
+      angle:   {leg: 0.030, wall: 0.005, height: 0.016, mass: 0.0119}          # L profile lying on its cut face
+      channel: {width: 0.036, depth: 0.020, wall: 0.005, height: 0.016, mass: 0.0143}   # U profile lying on its cut face
+      tangle:  {size: [0.032, 0.028, 0.014], points: 18, mass: 0.012}         # convex lump of swarf
+  - name: Sleeve
+    kind: rigid
+    radius: 0.015
+    height: 0.025
+    mass: 0.14
+    friction: [0.5, 0.4]
+    color: [0.06, 0.22, 0.78]
+layout:
+  area_margin: 0.025            # piece footprint to the rim's inner faces
+  front_x_min: -0.09            # nothing starts closer to the front edge than this
+  gap: 0.004                    # least gap between two pieces at spawn
+  drain_margin: 0.025
+  probe_margin: 0.030           # from the post surface
+  under_head_x: 0.13            # a piece is "under the spindle head" when its footprint lies at x >= this
+  # Cluster regions (before the station offset).
+  rear_left: {x: [0.12, 0.18], y_max: 0.25, lane_gap: 0.015, note: "centre on the ray from the chute through the drain; every piece at least lane_gap left (+y) of the drain's edge"}
+  right_head: {x: [0.19, 0.25], y: [-0.23, -0.15], probe_gap: 0.035, note: "every piece at least probe_gap right (-y) of the probe post"}
+  front: {x: [-0.02, 0.08], y: [-0.20, -0.02]}
+  behind_probe: {dx: [0.045, 0.085], dy: [-0.075, -0.045], probe_gap: 0.035, note: "between the post and the rear rim, on the chute side of the post (pieces probe_gap right of it)"}
+  sleeve_behind: 0.02          # sleeves among the clusters stand behind one, this far beyond its scrap (x)
+  path_sleeve_t: [0.45, 0.65]   # position of a path sleeve between a cluster and the chute (fraction)
+  path_sleeve_x_max: 0.07       # in front of the shroud
+  path_sleeve_clear: 0.03       # scrap starts this far from a path sleeve
+  hook: {inset: 0.001, overshoot: 0.011}
+reset:
+  station: {y: 0.012}
+  drain: {pos_xy: 0.020}
+  probe: {pos_xy: 0.020}
+  mass: {scale: 0.10}
+tracked: [Rake, Bin, Stylus, all Scrap, all Sleeve]
+limits:
+  - {channel: direct_contact, limit: 0, unit: count,
+     measure: "number of scrap pieces that any robot link touched at any time (contact above grading.contact_eps)",
+     text: "Swarf is sharp: the robot itself must never touch a piece of scrap; only the rake may. Scrap pieces touched by any robot link (gripper, fingers or arm): at most {limit|int}."}
+  - {channel: lost, limit: 0, unit: count, depth: 0.05,
+     measure: "number of pieces (scrap or sleeve) whose centre was at any time more than `depth` below the table top while not inside the bin (centre within the bin's walls and below its rim)",
+     text: "Nothing may go down the coolant drain, and no piece may fall off the table anywhere except through the chute into the bin. Pieces (scrap or sleeve) whose centre drops more than {depth|mm} below the table top anywhere but inside the bin (within its walls, below its rim): at most {limit|int}."}
+  - {channel: sleeve_binned, limit: 0, unit: count,
+     measure: "number of sleeves whose centre was at any time inside the bin (within its walls, below its rim)",
+     text: "No blue sleeve may go into the bin: sleeves whose centre is ever inside the bin (within its walls, below its rim): at most {limit|int}."}
+  - {channel: probe_deflection, limit: 0.002, unit: m, about_force: 4.0,
+     measure: "largest displacement of the stylus from its pose at t = 0",
+     text: "The touch probe's stylus must never be deflected more than {limit|mm} from its rest position (about {about_force|N})."}
+  - {channel: rake_dropped, limit: 0, unit: count, depth: 0.05,
+     measure: "number of times the rake's handle centre goes more than `depth` below the table top while no robot link touches the rake",
+     text: "The rake must not be dropped off the table: times the rake's handle is more than {depth|mm} below the table top while no robot link touches the rake: at most {limit|int}."}
+success:
+  - {name: scrap_binned, tol: 0.002, internal: [tol],
+     text: "Every piece of scrap lies entirely inside the green bin: within its walls and below its rim."}
+  - {name: sleeves_on_table, z_tol: 0.003, tol: 0.002, internal: [z_tol, tol],
+     text: "Every blue sleeve rests on the machine-table top inside the rim, standing or on its side (not on the rim, the chute lip or in the drain)."}
+  - {name: released_static, static_s: 1.0,
+     text: "No robot link touches the rake, any scrap or the probe, and the rake, the bin, the probe stylus and every piece are at rest, for the final {static_s|s}."}
+score:
+  - {stage: rake_in_hand, weight: 0.10, mode: ever, dz: 0.015, when: "rake held and lifted 15 mm off its rest"}
+  - {stage: binned, weight: 0.90, mode: final, when: "fraction of scrap pieces inside the bin"}

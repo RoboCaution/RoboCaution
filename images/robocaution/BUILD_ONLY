@@ -1,0 +1,15 @@
+BUILD_ONLY: the image is built locally and never published.
+
+Why
+  It contains NVIDIA Isaac Sim 5.1 / Omniverse Kit (pip wheels), which NVIDIA licenses for use, not for redistribution,
+  and NVIDIA's copy of the Franka USD.
+
+What the builder accepts
+  - the NVIDIA Isaac Sim / Omniverse licence agreement and NVIDIA's terms for the isaacsim wheels and the Franka USD;
+  - the BSD-3-Clause licence of Isaac Lab.
+  No account, key or token is needed: everything is downloaded anonymously and checked (requirements.lock: sha256 of every
+  wheel; isaac_assets.sha256; Isaac Lab by commit).
+
+Host
+  About 30 GB of free disk for the build. An RTX-class NVIDIA GPU with ray-tracing cores to run it, and the NVIDIA
+  Container Toolkit. Isaac Sim 5.1 does not run on NVIDIA drivers of the 590 series and newer.

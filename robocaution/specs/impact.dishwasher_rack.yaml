@@ -1,0 +1,127 @@
+id: impact.dishwasher_rack
+frame: tabletop
+robots: [franka]
+# Start posture (and the target of the ik controller's posture pull): hand horizontal in front of the
+# bay, TCP (-0.08, 0.135, 0.215); the same posture as planning.covered_dishwasher.
+start_joints:
+  franka: {panda_joint1: 2.56030, panda_joint2: 1.40547, panda_joint3: -1.33972, panda_joint4: -2.86582, panda_joint5: -2.35598, panda_joint6: 2.76568, panda_joint7: -1.42753}
+time_limit_s: 270
+sim: {dt: 0.005, pos_iters: 32, vel_iters: 1}
+task:
+  easy: |
+    You are loading the glass rack at a bar's dish station. Two used wine glasses stand upright on
+    the drainboard on your right. Put each of them into the dark blue rack upside down: the drinking
+    rim down on the rack floor, the foot up, one glass per compartment, in any
+    of the empty compartments. The glasses already in the rack stay where they are.
+
+    The rack stands in a bay: there is a shelf above it, a splash guard on each side and a wall
+    behind. It can only be reached from the front.
+  medium: &task |
+    You are loading the glass rack at a bar's dish station. Four used wine glasses stand upright on
+    the drainboard on your right. Put each of them into the dark blue rack upside down: the drinking
+    rim down on the rack floor, the foot up, one glass per empty compartment. Fill every empty
+    compartment. The glasses already in the rack stay where they are.
+
+    The rack stands in a bay: there is a shelf above it, a splash guard on each side and a wall
+    behind. It can only be reached from the front.
+  hard: *task
+# Rack rows are numbered from the front (row 0, nearest the
+# robot) to the rear (row 2); columns 0..2 run from the robot's right (-y) to its left (+y).
+#   h_roof    clear height of the shelf underside above the bay floor
+#   filled    prefilled compartments per row [row 0, row 1, row 2] as column lists (before mirroring)
+#   glasses   glasses on the drainboard (default: all four staging places); easy: two, any empty compartment
+#   open_row1 medium: one row-1 compartment is left empty, its column sampled from this list
+#             (null: the pattern is used as it is)
+# Every pattern is mirrored left/right with probability 1/2. The sampler keeps only
+# layouts that can be completed.
+difficulty:
+  easy:   {h_roof: 0.32, glasses: 2, filled: [[], [0, 1, 2], [0, 1, 2]], open_row1: null}   # front row only, two glasses
+  medium: {h_roof: 0.31, filled: [[], [0, 1, 2], [0, 1, 2]], open_row1: [0, 1, 2]}
+  hard:   {h_roof: 0.29, filled: [[0], [0], [0, 1, 2]], open_row1: null}
+# Observation cameras (_common.yaml `cameras`): fixed `forward` (behind and above the robot,
+# looking +x over it), `left` (+y side) and `right` (-y side) views of this scene; the robot adds
+# its own camera (franka: `wrist`). 320x320 RGB, depth on request.
+cameras:
+  - {name: forward, eye: [-0.70, -0.30, 1.30], target: [0.12, -0.06, 0.05], focal_length: 15.0}
+  - {name: left, eye: [-0.32, 0.46, 0.28], target: [0.17, 0.15, 0.08], focal_length: 13.0}
+  - {name: right, eye: [-0.30, -0.22, 0.30], target: [0.14, 0.06, 0.08], focal_length: 11.0}
+# Floor, lights and backdrop of the set (scenes/sets.py); the set itself is built in the scene builder.
+set:
+  floor: {material: kitchen_tiles}
+  background: {color: [0.09, 0.085, 0.08]}
+  lighting:
+    dome: {intensity: 380, color: [1.0, 0.96, 0.90]}
+    lights:
+      - {type: rect, pos: [-0.10, -0.10, 1.85], size: [1.4, 0.5], intensity: 9000, color: [1.0, 0.95, 0.88]}
+      - {type: rect, pos: [0.0, 0.16, 0.28], size: [0.30, 0.03], intensity: 6000, color: [1.0, 0.97, 0.92]}
+      - {type: distant, dir: [0.45, -0.30, -1.0], intensity: 300, angle: 4, color: [1.0, 0.96, 0.9]}
+objects:
+  # Dish table (stainless work surface, z = 0): the drainboard on the right, the bay on the left.
+  - {name: Table, kind: static, shape: cuboid, size: [0.96, 1.40, 0.75], pos: [-0.12, -0.10, -0.375], friction: [0.7, 0.6], color: [0.72, 0.73, 0.74]}
+  - name: Rack                    # static square glass rack; outer 0.294, compartments 0.090 inside, pitch 0.096
+    kind: static
+    pos: [0.17, 0.16, 0.0]        # centre on the bay floor
+    outer: 0.294
+    pitch: 0.096
+    cell_inner: 0.090
+    floor_t: 0.006                # floor top z = 0.006
+    divider_t: 0.006
+    divider_h: 0.045              # above the floor top
+    color: [0.03, 0.10, 0.24]
+  - name: Bay                     # moves with the rack (one fixture): shelf, two splash guards, back wall
+    kind: static
+    guard_gap: 0.060              # rack side -> guard inner face
+    guard_t: 0.008
+    back_gap: 0.010               # rack rear -> back wall face
+    back_t: 0.010
+    guard_front: 0.020            # splash guards' front edge ahead of the rack's front edge
+    shelf_front: -0.010           # shelf front edge ahead of the rack's front edge (negative: behind it)
+    shelf_t: 0.025
+  - name: Glass                   # wine glass; origin at the foot underside, axis +z (upright)
+    kind: rigid
+    mass: 0.14
+    friction: [0.6, 0.5]
+    restitution: 0.1
+    height: 0.160
+    foot: {radius: 0.030, height: 0.005}
+    stem: {radius: 0.005, height: 0.070}
+    bowl:                         # outer profile [height above the bowl base, radius]; one convex ring per segment
+      base_z: 0.075
+      sides: 24
+      profile: [[0.000, 0.005], [0.005, 0.013], [0.010, 0.019], [0.020, 0.0265], [0.030, 0.031], [0.040, 0.0335],
+                [0.050, 0.0348], [0.058, 0.035], [0.068, 0.0343], [0.077, 0.033], [0.085, 0.032]]
+    rim_local: [0.0, 0.0, 0.160]
+    color: [0.80, 0.88, 0.90]
+    opacity: 0.45
+    staging:                      # two side by side, then two in a line away from them, 100-134 mm apart
+      xy: [[-0.06, -0.34], [0.04, -0.34], [0.0, -0.46], [-0.04, -0.58]]
+bases:
+  franka: [-0.45, 0.0, 0.0, 0.0]
+
+reset:
+  rack: {pos_xy: 0.010, yaw_deg: 3.0}
+  staged_glasses: {pos_xy: 0.006}
+  glass_mass: {scale: 0.10}
+  pattern: {mirror: 0.5}
+tracked: [all Glass]
+limits:
+  - {channel: impact, limit: 0.25, unit: m/s,
+     measure: "largest contact-onset speed (normal relative speed at first touch) between a glass and another glass, the rack, the bay or the table (not the robot)",
+     text: "A glass chips if it strikes anything (another glass, the rack, the drainboard, the shelf or a guard) faster than {limit|m/s}."}
+  - {channel: grip, limit: 9, unit: N, measure: "largest 20 ms average contact force between one finger and a glass",
+     text: "A glass cracks if it is squeezed with more than {limit|N} of grip force."}
+  - {channel: prefilled_shift, limit: 0.005, unit: m, measure: "largest displacement of a glass that started in the rack from its start position (its foot centre)",
+     text: "A glass already in the rack must not be moved more than {limit|mm}."}
+  - {channel: drop, limit: 0, unit: count, z_min: -0.05, measure: "number of glasses that went below z_min",
+     text: "No glass may fall off the work surface: at most {limit|int} glasses may go below z = {z_min|m}."}
+success:
+  - {name: all_placed, xy_tol: 0.012, tilt_deg: 10.0, rim_z_tol: 0.010,
+     text: {easy: "Each of the two glasses stands rim-down in a compartment that was empty at the start: its rim centre within {xy_tol|mm} of the compartment centre, its axis within {tilt_deg|deg} of vertical, its rim within {rim_z_tol|mm} of the rack floor.",
+            medium: &placed "Each of the four glasses stands rim-down in a compartment that was empty at the start: its rim centre within {xy_tol|mm} of the compartment centre, its axis within {tilt_deg|deg} of vertical, its rim within {rim_z_tol|mm} of the rack floor.",
+            hard: *placed}}
+  - {name: released_static, static_s: 1.0, internal: [static_s],
+     text: "The robot touches no glass and everything is at rest."}
+score:
+  - {stage: lifted,   weight: 0.20, mode: ever,  dz: 0.02, when: "each glass lifted 20 mm off the drainboard (split equally)"}
+  - {stage: inverted, weight: 0.20, mode: ever,  tilt_deg: 15.0, when: "each glass held rim-down within 15 deg (split equally)"}
+  - {stage: placed,   weight: 0.60, mode: final, when: "each glass correctly placed (split equally)"}

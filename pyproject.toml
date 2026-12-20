@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robocaution"
+version = "0.1.0"
+description = "RoboCaution: robot manipulation tasks with damage limits (scenes, graders and Isaac Lab runner)"
+requires-python = ">=3.10"          # Isaac Sim 5.1 ships Python 3.11
+dependencies = ["numpy>=1.24", "pyyaml>=6", "opencv-python-headless==4.11.0.86"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pytest-xdist>=3"]
+
+[tool.setuptools.packages.find]
+include = ["robocaution*"]
+
+[tool.setuptools.package-data]
+robocaution = ["specs/*.yaml", "assets/robots/*/geometry.npz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

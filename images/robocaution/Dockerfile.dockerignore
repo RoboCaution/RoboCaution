@@ -1,0 +1,14 @@
+*
+!images/robocaution/requirements.lock
+!images/robocaution/unused_extensions.txt
+!images/robocaution/isaac_assets.sha256
+!robocaution
+robocaution/scenes/*
+!robocaution/scenes/__init__.py
+!robocaution/scenes/sets.py
+!robocaution/scenes/textures.py
+robocaution/efe/freeze.py
+robocaution/baselines
+robocaution/cli.py
+robocaution/engines/isaaclab/run.py
+**/__pycache__

@@ -1,0 +1,63 @@
+# Bag groceries without crushing the fragile ones, medium (privileged)
+
+| | |
+|---|---|
+| Task ID | `robocaution-load-grocery-bag-medium-i00-privileged` |
+| Benchmark | [RoboCaution](https://github.com/Yuan-Honoka-Guo/RoboCaution) (Guo, 2026), upstream `Yuan-Honoka-Guo/RoboCaution@main` |
+| Robot | Franka Emika Panda arm with its parallel gripper, driven by differential inverse kinematics |
+| Mode | privileged |
+| Instance | `load.grocery_bag.medium`, seed 9001 |
+| Time limit | 30 min |
+| Reference solution | Included |
+
+## Task
+You are bagging groceries at a supermarket checkout. Put all six items on the counter into the open brown paper bag in
+the rack: a green bottle (about 1.0 kg), two silver cans with a red band (about 0.42 kg each), a yellow packet of crisps
+(about 0.08 kg), a tan egg box (about 0.38 kg) and a brown loaf of bread (about 0.25 kg). There is not room on the bag's
+floor for everything and for the gripper: some items have to rest on others.
+
+## Success criteria
+Every condition holds at the end:
+
+- Every item is inside the bag: its centre of mass inside the bag's cavity and no part of it more than 30 mm above the
+  rim.
+- No item is over its carrying limit or has a heavy item on it, the robot touches none of the items, and every item has
+  been at rest for 2 s.
+
+No limit is exceeded at any time:
+
+- Crush limits. The load pressing down on an item from the items resting on it (their weight, and any push passed down
+  through them), held for more than 0.3 s, must not exceed 100 % of its carrying limit: crisps 1 N (nothing may rest on
+  them), bread 2 N (only the crisps), egg box 5 N (the bread, the crisps, or both). This holds everywhere.
+- Heavy items never rest on fragile ones. The bottle (about 9.8 N), a can (about 4.1 N) and the jar (about 4.9 N) must
+  not rest on the crisps, the egg box or the bread, not even partly: none of them may press down on one of these three
+  with more than 0.5 N for more than 0.3 s. This holds everywhere.
+- The crisps, the egg box and the bread must not strike anything (another item, the bag, the counter, the robot) faster
+  than 0.3 m/s.
+- The crisps, the egg box and the bread must not be squeezed with more than 10 N of grip force (the robot's grip-force
+  reading while a finger touches one of them).
+- Nothing may fall off the counter. Items whose centre gets more than 50 mm below the counter top: at most 0.
+
+The graded episode: the verifier, in a separate sandbox without network, builds the scene from the frozen instance and
+replays `/app/output/trajectory.npz` once from the start, one action row per control step, up to the simulated time
+limit. The robot then holds its last command for 1 s, within the time limit, and the end conditions are judged over that
+final second. A missing or malformed file scores 0.
+
+The rebuilt start state is compared with the frozen instance; a mismatch is an infrastructure failure, not a score.
+
+## Resource requirements
+Caps per container.
+
+| Container | CPUs | Memory | Processes | GPU memory | Disk |
+|---|---|---|---|---|---|
+| `main` (the agent's) | 8 | 24 GiB | 4096 | 16 GiB | 10 GiB |
+| verifier | 8 | 24 GiB | 4096 | 16 GiB | 10 GiB |
+
+- GPU: an RTX-class NVIDIA GPU (ray-tracing cores), one of the models in `gpu_types`: L40S, L40, L4, RTX 4090, RTX 6000 Ada, RTX A6000, held by `main`.
+- Recommended GPU: RTX A6000 48GB / L4 24GB / RTX 4090 24GB.
+
+## License
+RoboCaution ([Yuan-Honoka-Guo/RoboCaution](https://github.com/Yuan-Honoka-Guo/RoboCaution)): MIT, its scenes, models and
+textures included. The simulator image contains NVIDIA Isaac Sim 5.1 and NVIDIA's Franka USD, under NVIDIA's licence
+terms (use, no redistribution), and Isaac Lab 2.3.2 (BSD-3-Clause). The image is therefore built locally and never
+published.

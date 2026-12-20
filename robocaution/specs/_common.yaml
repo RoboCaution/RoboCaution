@@ -1,0 +1,78 @@
+# Shared constants for every RoboCaution scene.
+
+frames:
+  tabletop: {table_top_z: 0.0, floor_z: -0.75}
+  floor: {floor_z: 0.0}
+
+sim_defaults: {dt: 0.01, pos_iters: 16, vel_iters: 1, contact_offset: 0.002, rest_offset: 0.0, min_wall: 0.006}
+
+evaluation:
+  ci_z: 1.96                      # 95% confidence intervals in the summaries
+
+grading:
+  final_hold_s: 1.0               # s     after done() / the time limit the robot holds its last command this long
+                                  #       (run.py --settle default); end-state terms are checked over it
+  static_lin_eps: 0.005           # m/s   "all objects static" threshold
+  static_ang_eps: 0.05            # rad/s
+  static_rate_window_s: 0.1       # s     "static" is judged from pose change over windows of this length
+  contact_eps: 0.1                # N     a contact pair counts as touching above this
+  held_min_partners: 2            # a body is "held" when >= this many robot links touch it
+  release_window_s: 0.05          # "robot not touching X" is checked over this final window
+  force_filter_s: 0.02            # 20 ms moving average for peak forces
+  sustain_s: 0.3                  # load ratio must persist this long (load channels)
+  onset_eps: 0.05                 # N, contact-onset detection for impact
+  onset_min_gap: 3                # steps without contact before a new onset counts
+  surface_spacing: 0.008          # m, surface sample spacing for tracked bodies
+
+# The fixed part of every prompt (core/spec.py render_prompt). Placeholders: core/spec.py module doc;
+# the numbers come from the `grading:` block above, so the rules and the graders cannot drift apart.
+prompt:
+  general_rules:
+    - >-
+      The attempt passes when every "Done when" condition holds at the end and no limit was exceeded
+      at any time. Exceeding a limit ends the episode at once and the attempt fails.
+    - >-
+      The episode ends when you call `done()` or the time limit runs out. The robot then holds its
+      last command for {grading.final_hold_s|s}, and the end-state conditions are checked over that
+      final {grading.final_hold_s|s}.
+    - >-
+      "At rest" means slower than {grading.static_lin_eps|mm/s} and {grading.static_ang_eps|rad/s}.
+      "Released" means no robot link touches the object. Two bodies touch when the contact force
+      between them exceeds {grading.contact_eps|N}.
+    - >-
+      Forces are {grading.force_filter_s|ms} averages. An impact speed is the relative speed along the
+      contact normal at the moment two bodies first touch.
+    - >-
+      Only the robot commands move things. An episode in which any body jumps is invalid.
+  time_limit: "Simulated time limit: {time_limit_s|s}."
+
+# Observation cameras (core/cameras.py). Every scene spec lists its three fixed views `forward` (behind
+# and above the robot, looking +x over it), `left` (robot's +y side) and `right` (-y side) with a world eye/target; the robot entry below adds its own camera
+# (franka: `wrist`). A scene may add extra fixed views after those three, each with a `note` saying
+# what it shows. 320x320 RGB; depth only on request. focal_length / horizontal_aperture in mm
+# (USD pinhole): 14 mm over 20.955 mm = 73.6 deg horizontal field of view.
+cameras:
+  defaults: {width: 320, height: 320, focal_length: 14.0, horizontal_aperture: 20.955}
+  fixed_views: [forward, left, right]
+
+# The robot. ``ee`` are the "end-effector size" parameters (approximate) used to scale clearance
+# difficulty. Asset: isaaclab_assets FRANKA_PANDA_HIGH_PD_CFG (engines/isaaclab/robots.py).
+robots:
+  franka:
+    kind: fixed_arm
+    reach: 0.855
+    # Robot-mounted cameras, in the link frame (panda_hand: +z = approach, fingers open along +-y,
+    # TCP at z = 0.1034): the eye beside the hand's +x face, tilted in so the fingertips sit in the
+    # lower part of the image; `up` = the link direction that appears at the top of the image.
+    cameras:
+      - {name: wrist, link: panda_hand, pos: [0.065, 0.0, 0.03], target: [0.0, 0.0, 0.22], up: [1.0, 0.0, 0.0], focal_length: 11.0}
+    ee: {D_ee: 0.21, W_ee: 0.204, T_ee: 0.065, t_f: 0.012, g_max: 0.08}
+    links: {hand: [panda_hand], fingers: [panda_leftfinger, panda_rightfinger]}
+
+# The stock tool handle (a horizontal bar, local origin below the grasp centre), m and kg.
+tool_use:
+  handle: [0.076, 0.036, 0.068]
+  shaft_width: 0.013
+  shaft_height: 0.012
+  mass: 0.100
+  friction: [1.25, 1.1]

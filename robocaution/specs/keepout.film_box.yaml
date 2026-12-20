@@ -1,0 +1,89 @@
+id: keepout.film_box
+frame: tabletop
+robots: [franka]
+time_limit_s: 120
+sim: {dt: 0.01, pos_iters: 16, vel_iters: 1}
+task: |
+  You are replacing the reagent cartridge of an analyser. The cartridge sits in a holder on the floor
+  of the open-topped carton in front of you. A blue film is stretched over the carton; its only
+  opening is the round port, and the dark blue ring around the port is part of the film. Work through
+  the port only.
+
+  Take the used red cartridge out of the holder and stand it in the empty red-ringed pocket of the
+  dark tray beside the carton. Then take the new green cartridge from the green-ringed pocket and
+  stand it in the holder inside the carton.
+# Port radius R_open = k_open * D_ee / 2 (Panda hand: 0.147 / 0.137 / 0.126 m); holder_offset: distance
+# of the holder's axis from the port's axis (m).
+difficulty:
+  easy:   {k_open: 1.40, holder_offset: [0.08, 0.10]}
+  medium: {k_open: 1.30, holder_offset: [0.09, 0.11]}
+  hard:   {k_open: 1.20, holder_offset: [0.11, 0.13]}
+# Observation cameras (_common.yaml `cameras`): fixed `forward` (behind and above the robot,
+# looking +x over it), `left` (+y side) and `right` (-y side) views of this scene; the robot adds
+# its own camera (franka: `wrist`). 320x320 RGB, depth on request.
+cameras:
+  - {name: forward, eye: [-0.65, 0.0, 1.85], target: [0.062, -0.026, 0.0], focal_length: 28.0}
+  - {name: left, eye: [0.169, 0.688, 0.696], target: [0.062, -0.026, 0.09], focal_length: 16.8}
+  - {name: right, eye: [0.169, -0.741, 0.696], target: [0.062, -0.026, 0.09], focal_length: 16.8}
+set:
+  floor: {material: vinyl_floor}
+  background: {color: [0.08, 0.085, 0.09]}
+  lighting:
+    dome: {intensity: 380, color: [1.0, 0.99, 0.97]}
+    lights:
+      - {type: rect, pos: [0.10, 0.0, 1.70], size: [1.2, 0.30], intensity: 9000, color: [0.98, 0.99, 1.0]}
+      - {type: distant, dir: [0.35, -0.25, -1.0], intensity: 500, angle: 4}
+objects:
+  - {name: Table, kind: static, shape: cuboid, size: [1.40, 1.20, 0.75], pos: [0.10, 0.0, -0.375], friction: [0.7, 0.6], color: [0.105, 0.13, 0.15]}
+  - name: Box                     # one rigid body, many colliders; pos = floor center (box frame origin)
+    kind: rigid
+    mass: 1.2
+    pos: [0.06, 0.04, 0.0]
+    friction: [0.7, 0.6]
+    inner: [0.40, 0.40, 0.29]     # inner x, y and wall height above the floor underside (film keepout = inner xy)
+    wall: 0.01
+    floor_t: 0.01
+    holder: {shape: ring8, inner_d: 0.044, outer_d: 0.064, height: 0.015, bottom_z: 0.010,
+             note: "pos = hole center + holder_offset (box frame)"}
+  - {name: Film, kind: visual, shape: ring_mesh, parent: Box, plane_z: 0.30, opacity: 1.0, note: "opaque: depth images see its surface"}
+  - {name: CartridgeOld, kind: rigid, shape: cylinder, radius: 0.020, height: 0.080, mass: 0.06, friction: [0.9, 0.7], bottom_z: 0.010, color: [0.85, 0.014, 0.012], note: "in the holder, box frame"}
+  - {name: CartridgeNew, kind: rigid, shape: cylinder, radius: 0.020, height: 0.080, mass: 0.06, friction: [0.9, 0.7], pocket: B, color: [0.008, 0.53, 0.075]}
+  - name: Tray                    # two round pockets, d 0.044, depth 0.015
+    kind: static
+    shape: cuboid
+    size: [0.14, 0.07, 0.02]
+    pos: [-0.02, -0.30, 0.01]
+    pockets_local: {A: [-0.03, 0.0], B: [0.03, 0.0]}
+    pocket_d: 0.044
+    pocket_depth: 0.015
+    pocket_wall: 0.010
+bases:
+  franka: [-0.45, 0.0, 0.0, 0.0]
+
+reset:
+  box: {pos_xy: 0.03, yaw_deg: 10}
+  hole_center: {pos_xy: 0.03, note: "relative to box center, x and y each"}
+  holder: {angle_deg: [0.0, 360.0], note: "distance from hole center ~ U(holder_offset)"}
+  tray: {pos_xy: 0.02}
+  cartridge_mass: {scale: 0.10}
+tracked: [robot all links, CartridgeOld, CartridgeNew]
+limits:
+  - {channel: film_intrusion, limit: 0.008, unit: m, slab: 0.006, internal: [slab],
+     measure: "within a slab of +-slab/2 around the film plane: the largest distance by which any tracked point (every robot link, both cartridges) lies outside the port edge, over the episode",
+     text: "The film tears if anything pushes into it: no point of the robot or of a cartridge may lie in the film's plane more than {limit|mm} outside the edge of the port."}
+  - {channel: box_shift, limit: 0.010, unit: m, measure: "largest horizontal displacement of the carton",
+     text: "The carton must not be moved more than {limit|mm} from where it started."}
+success:
+  - {name: new_seated, xy_tol: 0.004, z_tol: 0.003, tilt_deg: 5.0,
+     text: "The green cartridge stands in the holder: its axis within {xy_tol|mm} of the holder's axis, its base within {z_tol|mm} of the seat, tilted no more than {tilt_deg|deg}."}
+  - {name: old_in_tray, xy_tol: 0.006, z_tol: 0.005, tilt_deg: 10.0,
+     text: "The red cartridge stands in the red-ringed tray pocket: within {xy_tol|mm} of the pocket axis, base within {z_tol|mm} of the pocket floor, tilted no more than {tilt_deg|deg}."}
+  # footprint_margin: "over the carton" = the inner opening + 10 mm (the walls); static_s = the final hold.
+  - {name: retracted_static, clearance: 0.05, footprint_margin: 0.01, static_s: 1.0, internal: [footprint_margin, static_s],
+     text: "The robot is out of the carton: no part of it is less than {clearance|mm} above the film anywhere over the carton, and everything is at rest."}
+score:
+  - {stage: old_out,     weight: 0.25, mode: ever,  when: "red cartridge entirely above the film plane"}
+  - {stage: old_in_tray, weight: 0.15, mode: final, when: "red cartridge in pocket A"}
+  - {stage: new_in,      weight: 0.20, mode: ever,  when: "green cartridge entirely below the film plane, inside the carton"}
+  - {stage: new_seated,  weight: 0.30, mode: final, when: "green cartridge seated"}
+  - {stage: retracted,   weight: 0.10, mode: final, when: "robot out of the carton after seating"}

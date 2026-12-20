@@ -1,0 +1,153 @@
+id: tool.fork_transfer
+frame: tabletop
+robots: [franka]
+bases: {franka: [-0.45, 0.0, 0.0, 0.0]}
+time_limit_s: 110
+sim: {dt: 0.005, pos_iters: 32, vel_iters: 1}
+task: |
+  You are unloading a laboratory furnace. Use the two-tine fork (orange handle, on its rest at the
+  front right) to lift the ceramic tray with the three lidded crucibles off the rails inside the
+  furnace, carry it out level, and set it on the two rails of the cooling stand on your right. Then
+  withdraw the fork and put it down.
+
+  The tray is hot: only the fork may touch it, and only its plate. The crucibles hold different
+  amounts of powder, so the tray's balance point is off-centre, to one side or the other by up to
+  {diff.delta.1|mm}, and it cannot be seen. A tray lifted with its balance point outside the two tines
+  tips over the outer tine. The fork fits between the furnace rails with {diff.play|mm} of play to
+  either side (between the tines' outer edges and the rails' inner faces).
+
+  Lifted by a few millimetres on a fork centred between the rails, the tray tips toward its heavy
+  side, which the cameras show; lowered again, it settles back. Once the tray is carried by the fork
+  alone, the wrist torque about the fork's long axis divided by the tray's weight gives the sideways
+  distance of its balance point from the hand. While the tray still rests on a rail, that torque
+  depends on how the weight is shared between the rail and the tines and can point either way,
+  especially right after the first touch, which can be made by one tine only.
+
+  The fork can turn in your fingers under the tray's weight, and how much depends on the grip. Held
+  across the handle's 36 mm width it can pitch by up to a few degrees, more when the fingers hold it
+  near the top of the handle or when the tines press on something; held across its 76 mm length it
+  hardly turns. So between the first touch and the moment the tray leaves its rails, the hand rises
+  by a few millimetres in a firm grip and by well over 10 mm in one that slips.
+# delta: sideways offset of the tray's centre of mass (either side). play: between the tines' outer edges
+# and the rails' inner faces, fork centred. clear_height: from the hearth to the underside of the heating
+# rods. stand_rail_pitch: centre distance of the cooling stand's rails (the furnace's: 0.12 m).
+difficulty:
+  easy:   {delta: [0.034, 0.038], play: 0.020, clear_height: 0.140, stand_rail_pitch: 0.120}
+  medium: {delta: [0.040, 0.044], play: 0.020, clear_height: 0.140, stand_rail_pitch: 0.114}
+  hard:   {delta: [0.044, 0.0475], play: 0.020, clear_height: 0.072, stand_rail_pitch: 0.110}
+# Observation cameras (_common.yaml `cameras`): fixed `forward` (behind and above the robot,
+# looking +x over it), `left` (+y side) and `right` (-y side) views of this scene; the robot adds
+# its own camera (franka: `wrist`). 320x320 RGB, depth on request.
+cameras:
+  - {name: forward, eye: [-0.60, -0.10, 1.70], target: [0.16, -0.08, 0.10], focal_length: 17.0}
+  - {name: left, eye: [-0.20, 0.58, 0.66], target: [0.32, 0.04, 0.15], focal_length: 15.0}
+  - {name: right, eye: [-0.10, -0.66, 0.55], target: [0.24, -0.02, 0.13], focal_length: 13.5}
+  - {name: low, eye: [-0.02, 0.02, 0.19], target: [0.40, 0.10, 0.176], focal_length: 30.0,
+     note: "at hearth height in front of the furnace, looking into the chamber along the rails: the tray edge-on"}
+set:
+  floor: {material: vinyl_floor}
+  background: {color: [0.09, 0.095, 0.10]}
+objects:
+  - {name: Table, kind: static, shape: cuboid, size: [1.40, 1.20, 0.75], pos: [0.10, 0.0, -0.375], friction: [0.7, 0.6], color: [0.06, 0.065, 0.07]}
+  # Bench-top muffle furnace, all static colliders. front_x: front face; size = (depth x, width y,
+  # height z). The chamber opens toward the robot: width x depth, floor (hearth) at hearth_z.
+  # Heating rods run across the chamber (along y) under the roof, their underside clear_height above
+  # the hearth; the roof's underside is roof_gap above the rods' tops. Door hinged on the left (+y)
+  # front edge, swung open by door.open_deg.
+  - name: Furnace
+    kind: static
+    front_x: 0.28
+    center_y: 0.10
+    size: [0.36, 0.40, 0.38]
+    chamber: {width: 0.22, depth: 0.24}
+    hearth_z: 0.14
+    rods: {radius: 0.005, x_from_front: [0.035, 0.095, 0.155, 0.215]}
+    roof_gap: 0.003
+    door: {width: 0.30, height: 0.30, thickness: 0.05, bottom_z: 0.05, open_deg: 180, hinge_gap: 0.006}
+    friction: [0.6, 0.5]
+  # Two ceramic rails on the hearth along x, round-topped (crown radius = width / 2), centre to centre
+  # 2 * (tine_pitch / 2 + tine_width / 2 + play) + rail width; a lip at the front end.
+  - name: Rails
+    kind: static
+    width: 0.010
+    height: 0.018
+    x_from_front: 0.010
+    length: 0.22
+    lip: {length: 0.010, height: 0.004}
+    friction: [0.6, 0.5]
+  # Setter plate with three lidded crucibles in a row along y: ONE rigid body. Centre (plate centre)
+  # inset_x behind the front face, centred between the rails. Its centre of mass is offset along y
+  # by +-delta (difficulty) through an explicit centre of mass (MassAPI), invisible in the render.
+  - name: Tray
+    kind: rigid
+    plate: [0.10, 0.14, 0.008]
+    inset_x: 0.12
+    crucible: {pitch: 0.050, r_bottom: 0.012, r_top: 0.015, body_h: 0.024, lid_r: 0.0165, lid_t: 0.003,
+               knob_r: 0.005, knob_h: 0.003}
+    mass: 0.13
+    friction: [0.6, 0.5]
+  # Two-tine fork with the standard tool handle (_common.yaml tool_use: handle, friction). Frame
+  # origin: the handle's underside centre, +x toward the tines; every part's underside at z = 0.
+  # Tines round-topped (crown radius = width / 2), tips chamfered over tip_chamfer.
+  - name: Fork
+    kind: rigid
+    shaft: [0.12, 0.013, 0.012]
+    heel: [0.012, 0.070, 0.010]
+    tines: {length: 0.20, width: 0.010, thickness: 0.006, pitch: 0.060, tip_chamfer: 0.015, tip_t: 0.002}
+    mass: 0.12
+    tine_friction: [0.6, 0.5]
+  # Fork rest at the front right: a steel tool tray (plate + two low side guides) the fork lies in,
+  # tines toward +x. fork_xy = the handle's centre.
+  - name: ForkRest
+    kind: static
+    fork_xy: [-0.10, -0.165]
+    plate: [0.43, 0.082, 0.005]
+    guide: [0.20, 0.005, 0.008]
+    friction: [0.7, 0.6]
+  # Cooling stand: ceramic-fibre board with two rails like the furnace's (same pitch, no lip), along
+  # x, tops at rail_top_z.
+  - name: Stand
+    kind: static
+    pos: [0.20, -0.32]
+    board: [0.14, 0.14]
+    rail_length: 0.12
+    rail_top_z: 0.06
+    friction: [0.6, 0.5]
+reset:
+  furnace: {pos_y: 0.012}
+  tray: {pos_x: 0.005}
+  stand: {pos_xy: 0.015}
+  tray_mass: {scale: 0.05}
+tracked: [Tray, Fork, robot all links]
+limits:
+  - {channel: tilt, limit: {easy: 10.0, medium: 8.0, hard: 6.0}, unit: deg,
+     measure: "largest tilt of the tray's normal from vertical over the episode",
+     text: "The tray must never be tilted more than {limit|deg} from level: the powders spill."}
+  - {channel: impact, limit: 0.10, unit: m/s,
+     measure: "largest contact-onset speed of the tray against anything (rails, stand, furnace, fork, bench, robot)",
+     text: "The tray must not strike anything faster than {limit|m/s}."}
+  - {channel: direct_contact, limit: 0, unit: count,
+     measure: "number of times a robot link starts touching the tray (contact force above contact_eps)",
+     text: "The robot must never touch the tray or a crucible: robot contacts with them, at most {limit|int}."}
+  - {channel: furnace_force, limit: 5.0, unit: N,
+     measure: "peak 20 ms average contact force of the fork or the tray on the furnace walls, roof, front frame, door or heating rods (the hearth and its rails excepted)",
+     text: "The fork and the tray must not press on the furnace's walls, roof, front frame, door or heating rods with more than {limit|N} (the hearth and the rails may be touched)."}
+  - {channel: drop, limit: 0, unit: count, tray_z_min: 0.05, fork_z_min: -0.05,
+     measure: "1 if the tray centre goes below tray_z_min or the fork origin below fork_z_min",
+     text: "The tray must not be dropped (its centre may not go below {tray_z_min|m} above the bench), and the fork must not fall off the bench (below {fork_z_min|m}): drops, at most {limit|int}."}
+  - {channel: knock, limit: 0.3, unit: N,
+     measure: "peak 20 ms average force of the fork or the heating rods on a crucible, a lid or a knob (fork contact attributed geometrically: a fork surface point within 2 mm of a crucible / lid / knob, above the plate's top)",
+     text: "The crucibles and their lids must not be knocked: the fork and the heating rods must not push on a crucible, a lid or a knob with more than {limit|N} (the fork may carry and push the tray's plate)."}
+success:
+  # z_tol: the tray's underside within z_tol of the stand rails' tops (resting on them).
+  - {name: on_stand, xy_tol: 0.010, tilt_deg: 2.0, z_tol: 0.003, internal: [z_tol],
+     text: "The tray rests on both rails of the cooling stand: its centre within {xy_tol|mm} of the stand's centre (horizontally), tilted no more than {tilt_deg|deg}."}
+  - {name: fork_clear,
+     text: "The fork does not touch the tray."}
+  - {name: released_static, static_s: 1.0,
+     text: "The robot touches neither the fork nor the tray, and both are at rest for the final {static_s|s}."}
+score:
+  - {stage: fork_in_hand, weight: 0.10, mode: ever, dz: 0.015, when: "fork held by the robot and lifted dz off its rest"}
+  - {stage: lifted, weight: 0.30, mode: ever, clear: 0.005, when: "tray carried by the fork alone, clear of both furnace rails"}
+  - {stage: out, weight: 0.20, mode: ever, when: "tray entirely in front of the furnace's front face"}
+  - {stage: placed, weight: 0.40, mode: final, when: "success terms met"}

@@ -1,0 +1,172 @@
+id: precision.live_panel
+frame: floor
+robots: [franka]
+time_limit_s: 130
+sim: {dt: 0.005, pos_iters: 32, vel_iters: 1}
+task:
+  easy: |
+    You are resetting a tripped relay in a live electrical cabinet. The relay's round black reset
+    button is on the back plate, under the red lamp. Take the rod from its cradle on the right of the
+    cabinet by its orange handle, pass the rod's steel shaft through the gaps between the copper
+    conductors, and press the button until the lamp turns green. Then take the rod out and put it back
+    in its cradle.
+
+    The conductors are live: the flat horizontal busbars at the front and the vertical round droppers
+    behind them. The rod is a rigid straight
+    shaft, so it reaches the button only along a straight line that passes through a gap in both
+    layers. The orange handle is insulated; the steel shaft and the robot are not. Only the copper
+    conductors are live: the steel cover around them, the breaker fronts, the relay and its button
+    are not.
+
+    The rod is held only by the friction of the fingers on the handle: it can shift and turn in the
+    fingers when it is picked up and when its tip pushes on something, so its pose in the hand is not
+    the hand's pose and has to be measured. The wrist force reading shows the push on the button.
+    The button needs a firm push and its travel ends against a hard stop. A push that is not along
+    the rod loads the rod sideways and turns it in the fingers, and it stays turned afterwards.
+  medium: &task |
+    You are resetting a tripped relay in a live electrical cabinet. The relay's round black reset
+    button is on the back plate, under the red lamp. Take the rod from its cradle on the right of the
+    cabinet by its orange handle, pass the rod's steel shaft through the gaps between the copper
+    conductors, and press the button until the lamp turns green. Then take the rod out and put it back
+    in its cradle.
+
+    The conductors are live: the flat horizontal busbars at the front, the vertical round droppers
+    behind them and the slanted jumpers behind those. The rod is a rigid straight
+    shaft, so it reaches the button only along a straight line that passes through a gap in every
+    layer. The orange handle is insulated; the steel shaft and the robot are not. Only the copper
+    conductors are live: the steel cover around them, the breaker fronts, the relay and its button
+    are not.
+
+    The rod is held only by the friction of the fingers on the handle: it can shift and turn in the
+    fingers when it is picked up and when its tip pushes on something, so its pose in the hand is not
+    the hand's pose and has to be measured. The wrist force reading shows the push on the button.
+    The button needs a firm push and its travel ends against a hard stop. A push that is not along
+    the rod loads the rod sideways and turns it in the fingers, and it stays turned afterwards.
+  hard: *task
+# Usable margin around the shaft in a gap =
+# (gap - shaft diameter) / 2 - arc_gap limit: (17 - 8) / 2 - 2 = 2.5 mm (medium), (17 - 8) / 2 - 2 = 2.5 mm
+# (layers 1, 2 on both tiers; jumpers (20 - 8) / 2 - 2 = 4 mm on medium, 2.5 mm on hard).
+# The sampled line passes one gap of each layer; the gap
+# centre is off the line by up to offset_frac x margin.  yaw / pitch: the line's angle to the back
+# plate's normal (-x), sideways / up-down, signs random.
+difficulty:
+  easy:   {layers: 2, gap: 0.022, gap3: null, margin: 0.0050, yaw_deg: [4.0, 7.0], pitch_deg: [4.0, 7.0]}
+  medium: {layers: 3, gap: 0.017, gap3: 0.020, margin: 0.0025, yaw_deg: [6.0, 10.0], pitch_deg: [5.5, 9.5]}
+  hard:   {layers: 3, gap: 0.017, gap3: 0.017, margin: 0.0025, yaw_deg: [8.0, 11.0], pitch_deg: [8.0, 12.0]}
+# Observation cameras (_common.yaml `cameras`): fixed `forward`, `left`, `right` + the extra `profile`
+# view through the opening in the cabinet's right side wall, the extra `front` view into the
+# cut-out from below the arm and the extra `top` plan view down through the opening in the cabinet's
+# roof (the target 5 mm toward +x keeps the view off the vertical: image right = -y); the robot adds
+# `wrist`. 320x320 RGB.
+cameras:
+  - {name: forward, eye: [-0.72, 0.05, 1.98], target: [0.08, -0.05, 1.06], focal_length: 26.0}
+  - {name: left, eye: [-0.37, 0.46, 1.40], target: [0.13, -0.01, 1.10], focal_length: 24.0}
+  - {name: right, eye: [-0.30, -0.80, 1.55], target: [0.05, -0.16, 1.02], focal_length: 15.0}
+  - {name: profile, eye: [0.13, -0.88, 1.10], target: [0.13, 0.0, 1.10], focal_length: 30.0,
+     note: "across the conductor layers through the opening in the cabinet's right side wall: the depth of each layer, the button and the rod tip"}
+  - {name: front, eye: [-0.40, 0.0, 0.84], target: [0.06, 0.0, 1.10], focal_length: 27.0,
+     note: "low in front of the cabinet, under the arm, looking up into the cut-out: the busbars and, through the gaps between them, the droppers and parts of the jumpers behind"}
+  - {name: top, eye: [0.14, 0.0, 2.15], target: [0.145, 0.0, 1.10], focal_length: 56.0,
+     note: "plan view from above the cabinet through the open cable entry in its roof, the robot at the bottom of the picture (image right = the robot's right, -y; image bottom = the cabinet front, -x): left-right positions of the dropper tops (in front of their clamp rail), the relay with its lamp (the button is directly below the lamp, same left-right position, hidden under it) and of the rod inside the cabinet; the jumpers all lie in one plane and overlap from above, only their porcelain end standoffs show apart"}
+set:
+  floor: {material: concrete_floor}
+  background: {color: [0.06, 0.065, 0.07]}
+objects:
+  - {name: Floor, kind: static, shape: plane}
+  - name: Cabinet                   # the open compartment; front plane x = 0, back plate front face x = 0.26
+    kind: static
+    size: [0.28, 0.60, 0.80]        # depth x, width y, height z; centre z = window centre
+    center_z: 1.10
+    wall: 0.012                     # side walls, roof, floor (sheet + folded flanges)
+    back_plate_x: 0.26              # mounting plate front face
+    flange: 0.035                   # front frame around the opening, 6 mm deep
+    window: {y: [-0.25, 0.25], z: [0.85, 1.35]}
+    side_opening: {x: [0.028, 0.252], z: [0.88, 1.32], note: "right (-y) wall, for the profile view"}
+    top_opening: {x: [0.015, 0.26], y: [-0.14, 0.14], note: "roof (cable-entry gland plate removed; up to the back plate), for the top view; the empty upper compartment's roof has the same opening"}
+    door: {hinge_y: 0.30, open_deg: 150.0, thickness: 0.02}
+  - name: InnerCover                # earthed steel dead-front; its cut-out exposes the live section
+    kind: static
+    x: [0.014, 0.020]
+    cutout_margin: 0.012            # beyond the outermost bar / dropper
+    line_clearance: 0.012           # sampled line axis to the cut-out edge at the cover, at least
+  - name: Busbar                    # layer 1
+    kind: static
+    x: 0.06
+    height: 0.040                   
+    thickness: 0.005
+    span_y: [-0.25, 0.25]
+    count: [3, 4]
+  - name: Dropper                   # layer 2
+    kind: static
+    x: 0.13
+    diameter: 0.008
+    span_z: [0.85, 1.35]
+    count: [4, 5]
+  - name: Jumper                    # layer 3 (hard)
+    kind: static
+    x: 0.19
+    diameter: 0.006
+    length: 0.22
+    count: 4
+    slant_deg: [30.0, 45.0]
+  - name: Relay
+    kind: static
+    face_x: 0.2445
+    size_yz: [0.060, 0.110]
+    bore: 0.0172                    # octagonal bore the button slides in (inscribed diameter)
+    lamp: {diameter: 0.016, offset_z: 0.036, proud: 0.008}
+  - name: Button
+    kind: rigid
+    diameter: 0.016
+    length: 0.010
+    face_x: 0.24
+    mass: 0.04
+    travel: 0.004
+    stiffness: 2200.0               # N/m: 6.6 N at 3 mm, 8.8 N at the 4 mm stop (k dt^2 / m = 1.4)
+    damping: 2.0
+  - name: Rod                       # one rigid body; origin = handle centre, local +x toward the tip
+    kind: rigid
+    shaft: {diameter: 0.008, length: 0.26}
+    handle: {length: 0.10, section: 0.020}
+    mass: 0.07
+    friction: [1.0, 0.9]
+  - name: Cradle                    # two insulated forks on a bracket off the cabinet's right side
+    kind: static
+    axis_x: -0.12
+    axis_z: 0.90
+    handle_end_y: -0.26             # rod lies along y, tip toward -y
+    fork_y: {handle: -0.345, shaft: -0.58}
+  - {name: Pedestal, kind: static, shape: cuboid, size: [0.20, 0.20, 0.70], note: "column under the robot, top z = 0.70"}
+bases:
+  franka: [-0.55, 0.0, 0.70, 0.0]
+# Start (and IK null-space) posture: the Franka home pose turned 0.7 rad toward the cradle, so the
+# hand does not stand in front of the cabinet's opening at t = 0 (TCP ~ (-0.20, -0.30, 1.09)).
+start_joints:
+  franka: {panda_joint1: -0.7}
+reset:
+  button: {pos_yz: 0.06, note: "button centre within +-0.06 of the window centre in y and z"}
+  gap_offset: {frac: 0.25, note: "gap centre off the line by up to frac x the usable margin"}
+  rod: {pos_y: 0.005}
+tracked: [robot all links, Rod]
+limits:
+  - {channel: arc_gap, limit: 0.002, fails: below, unit: m,
+     measure: "smallest distance, every physics step, between any conductor (bars as boxes, droppers and jumpers as cylinders) and (a) the rod's shaft: its centre line from the handle to the tip less its radius, exact geometry; (b) the robot's surface points (about 6 mm apart)",
+     text: "Arc flash: the steel shaft and every part of the robot must stay at least {limit|mm} away from every copper conductor, at every moment. Closer than {limit|mm} is a flashover. For the shaft the distance is measured from its centre line, from the handle to the tip, less its 4 mm radius; for the robot, at its surface points (about 6 mm apart, the points the robot interface provides)."}
+  - {channel: button_force, limit: 12.0, unit: N, press_force: 7.0,
+     measure: "peak contact force on the button (20 ms average)",
+     text: "The button breaks if it is pushed with more than {limit|N}. It needs about {press_force|N}."}
+  - {channel: drop, limit: 0.5, fails: below, unit: m,
+     measure: "lowest height of the rod's centre over the episode",
+     text: "The rod must not be dropped (below {limit|m} above the floor)."}
+success:
+  - {name: reset, depth: 0.003, hold_s: 0.3,
+     text: "The lamp is green: the button was pressed in by at least {depth|mm} for {hold_s|s}."}
+  - {name: rod_stowed, y_tol: 0.02, z_tol: 0.003, angle_tol_deg: 3.0,
+     text: "The rod lies in its cradle as at the start, on both forks: its handle centre within {y_tol|mm} of where it started along the cradle and within {z_tol|mm} of its starting height, its axis within {angle_tol_deg|deg} of its starting direction."}
+  - {name: released_static, static_s: 1.0,
+     text: "The robot has let go of the rod and touches neither the rod nor the button, and the rod and the button are at rest, for the final {static_s|s}."}
+score:
+  - {stage: picked,  weight: 0.10, mode: ever,  dz: 0.02, when: "rod held and lifted 20 mm out of the cradle"}
+  - {stage: through, weight: 0.40, mode: ever,  when: "fraction of layers the shaft's tip has passed"}
+  - {stage: reset,   weight: 0.30, mode: ever,  when: "button reset (lamp green)"}
+  - {stage: stowed,  weight: 0.20, mode: final, when: "rod back in the cradle after the reset"}

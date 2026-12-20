@@ -1,0 +1,121 @@
+id: planning.covered_dishwasher
+frame: tabletop
+robots: [franka]
+bases: {franka: [-0.45, 0.0, 0.0, 0.0]}
+start_joints:  # hand horizontal, TCP (-0.08, 0.135, 0.215)
+  franka: {panda_joint1: 2.56030, panda_joint2: 1.40547, panda_joint3: -1.33972, panda_joint4: -2.86582, panda_joint5: -2.35598, panda_joint6: 2.76568, panda_joint7: -1.42753}
+time_limit_s: 300           # default; each tier sets its own in `difficulty` (medium 300 s, hard 420 s)
+sim: {dt: 0.005, pos_iters: 32, vel_iters: 1}
+task:
+  easy: |
+    You are loading a countertop dishwasher. Stand the blue drinking glass, which is on the small
+    stand beside the machine, upright on the green spot at the back of the machine.
+
+    A white plate stands in the slot in front of the spot. It sits in a clip-on foot with a coloured
+    tab at the front, and its slot has a stripe of the same colour. The plate may be taken out and put
+    down on the counter while you work, but at the end it must be back in its slot, upright, tab toward
+    the open front. The tab is low and in front of the plate's
+    centre of mass, so a plate pinched by its tab tilts in the fingers. The machine's roof and walls
+    are fixed.
+  medium: &task |
+    You are loading a countertop dishwasher. Stand the blue drinking glass, which is on the small
+    stand beside the machine, upright on the green spot at the back of the machine.
+
+    White plates stand in the slots in front of the spot. Each plate sits in a clip-on foot with a
+    coloured tab at the front, and the slot it belongs to has a stripe of the same colour. Plates may
+    be taken out and put down on the counter while you work, but at the end every plate must be back
+    in its own slot, upright, tab toward the open front. The tab is low and in front of the plate's
+    centre of mass, so a plate pinched by its tab tilts in the fingers. The machine's roof and walls
+    are fixed.
+  hard: *task
+# Layout (counter frame, counter top z = 0, robot base at (-0.45, 0, 0)). Machine frame: origin at
+# the middle of the front edge of the opening on the counter, depth along +x. The plates are
+# 110 mm narrower than the cavity and set to one side (30 mm on one side, the 80 mm lane on the
+# other, random side); their rims are 75 mm below the roof.
+difficulty:
+  easy:   {plates: 1, time_limit_s: 200}
+  medium: {plates: 2, time_limit_s: 300}   # time limit per tier (set by the builder)
+  hard:   {plates: 3, time_limit_s: 420}
+# Observation cameras (_common.yaml `cameras`): fixed `forward` (behind and above the robot,
+# looking +x over it), `left` (+y side) and `right` (-y side) views of this scene; the robot adds
+# its own camera (franka: `wrist`). 320x320 RGB, depth on request.
+cameras:
+  - {name: forward, eye: [-0.75, 0.05, 0.90], target: [0.08, 0.02, 0.12], focal_length: 15.0}
+  - {name: left, eye: [-0.22, 0.40, 0.40], target: [0.15, 0.17, 0.25], focal_length: 12.0}
+  - {name: right, eye: [-0.40, -0.25, 0.42], target: [0.11, 0.0, 0.19], focal_length: 12.0}
+set:
+  floor: {material: oak_floor}
+  background: {color: [0.10, 0.10, 0.11]}
+  lighting:            # home_kitchen's lights for this counter + a ceiling downlight into the machine's opening
+    dome: {intensity: 400, color: [1.0, 0.97, 0.92]}
+    lights:
+      - {type: rect, pos: [-0.38, 0.0, 1.80], size: [1.2, 0.6], intensity: 9000, color: [1.0, 0.96, 0.90]}
+      - {type: rect, pos: [0.14, 0.0, 0.59], size: [0.04, 1.1], intensity: 12000, color: [1.0, 0.95, 0.86]}
+      - {type: disk, pos: [-0.60, 0.21, 1.90], radius: 0.06, aim: [0.15, 0.21, 0.22], intensity: 150000, color: [1.0, 0.97, 0.92]}
+      - {type: distant, dir: [-0.5, 0.35, -0.75], intensity: 350, angle: 3, color: [1.0, 0.97, 0.9]}
+objects:
+  # Counter: the back edge x = 0.44 is the tiled wall the machine stands against.
+  - {name: Table, kind: static, shape: cuboid, size: [1.04, 1.20, 0.75], pos: [-0.08, 0.0, -0.375], friction: [0.7, 0.6], color: [0.105, 0.13, 0.15]}
+  - name: Dishwasher              # one static body: deck (machine base), roof, back and two sides
+    kind: static
+    front_xy: [0.03, 0.21]        # middle of the front edge of the opening (machine frame origin)
+    inner: [0.31, 0.34, 0.28]     # cavity depth (x), width (y), height (z)
+    deck_z: 0.09                  # cavity floor above the counter
+    wall: 0.012                   # roof, sides and back
+    friction: [0.65, 0.55]
+    slot_x: [0.030, 0.105, 0.180] # slot marks (plate frame origin) from the front edge, nearest first
+    side_gaps: [0.030, 0.080]     # cavity wall to plate edge: narrow side, lane (side random)
+    spot_x: 0.245                 # green spot, on the centre line
+  - {name: Stand, kind: static, shape: cuboid, size: [0.14, 0.14, 0.09], xy: [0.10, -0.335], friction: [0.7, 0.6], color: [0.55, 0.61, 0.55]}
+  - {name: Glass, kind: rigid, shape: cylinder, radius: 0.030, height: 0.120, mass: 0.13, friction: [0.65, 0.55],
+     restitution: 0.05, color: [0.05, 0.22, 0.75]}
+  - name: Plate                   # square plate in a clip-on foot, one rigid body of convex parts
+    kind: rigid
+    mass: 0.19
+    friction: [0.75, 0.65]
+    restitution: 0.05
+    # plate frame: origin at the centre of the foot's underside, +x toward the back of the machine,
+    # tab toward -x (the open front). x values are faces in this frame.
+    width: 0.230                  # y
+    height: 0.205                 # top of the rim above the deck
+    bottom_z: 0.006               # lower edge of the plate, inside the foot
+    rim: {width: 0.024, front_x: -0.008, well_front_x: -0.002, back_x: 0.004}
+    foot: {depth: 0.040, width: 0.160, base_h: 0.008, cheek_h: 0.032, cheek_t: 0.008}
+    tab: {x: [-0.036, -0.016], thick: 0.012, z: [0.008, 0.078]}
+    colors: {yellow: [0.95, 0.67, 0.004], red: [0.85, 0.06, 0.03], purple: [0.44, 0.03, 0.75]}
+    foot_color: [0.80, 0.81, 0.80]
+  - {name: Spot, kind: visual, shape: cylinder, radius: 0.040, height: 0.0005, color: [0.02, 0.62, 0.16]}
+  - {name: Stripe, kind: visual, shape: cuboid, size: [0.030, 0.230, 0.0005]}
+reset:
+  dishwasher: {pos_xy: 0.010}
+  stand: {pos_xy: 0.010}
+  lane_side: {choices: [-1, 1], note: "side of the 80 mm lane: +1 = machine's +y side (robot's left)"}
+  slot_colors: {note: "random permutation of Plate.colors; slot k gets the k-th colour"}
+  dishes: {mass_scale: 0.10}
+tracked: [Glass, all Plate]
+limits:
+  - {channel: plate_touch, limit: 0.25, unit: N, hand_grace_s: 1.0, episode_gap_s: 0.1, internal: [episode_gap_s],
+     # 0.25 N: a standing plate (1.86 N on a 40 mm foot) starts to tip under about 0.18 N at its rim top
+     measure: "largest 20 ms average contact force between a plate and any robot link other than the two fingers (the hand body, every arm link) or the glass; not counted: the hand body on a plate while both fingers touch it (pinched), and for as long as that hand-body contact then lasts without a break (breaks up to episode_gap_s bridged), including a contact that starts within hand_grace_s after the plate was last pinched; a plate resting on or against the counter, the machine, the stand or another plate is allowed",
+     text: "Nothing but the two fingers may push a plate: the hand body (the housing the fingers are mounted on), the arm and the glass must not press on any plate with more than {limit|N}. Exception: a plate held between both fingers may rest against the hand body, and may go on resting against it after the fingers open until that contact breaks (also if it starts within {hand_grace_s|s} after the fingers let go). A single finger touching a plate does not make this exception. A plate may rest on or lean against the counter, the machine, the stand or another plate."}
+  - {channel: impact, limit: 0.15, unit: m/s,
+     measure: "largest contact-onset speed of any dish against the machine, the counter, the stand or another dish (not the robot)",
+     text: "No dish (glass or plate) may strike the counter, the machine, the stand or another dish faster than {limit|m/s}."}
+  - {channel: grip, limit: 11.0, unit: N,
+     measure: "largest 20 ms average contact force between one finger and a dish",
+     text: "No finger may press on a dish with more than {limit|N} (while a dish is held, this is the grip force each finger reports)."}
+  - {channel: fall, limit: 0, unit: count, drop: 0.05, measure: "dishes whose centre goes more than drop below the counter top",
+     text: "No dish may fall off the counter: dishes that get more than {drop|mm} below the counter top, at most {limit|int}."}
+success:
+  - {name: glass_loaded, xy_tol: 0.015, tilt_deg: 10, z_tol: 0.006, internal: [z_tol],
+     text: "The glass stands upright (either end down) on the green spot: within {xy_tol|mm} of its centre, tilted no more than {tilt_deg|deg}."}
+  - {name: plates_restored, xy_tol: {easy: 0.010, medium: 0.008, hard: 0.006}, tilt_deg: 10, yaw_deg: {easy: 10, medium: 7, hard: 5},
+     z_tol: 0.006, internal: [z_tol],
+     text: "Every plate stands in its own slot: the centre of its foot within {xy_tol|mm} of the centre of its slot's stripe, tilted no more than {tilt_deg|deg}, turned no more than {yaw_deg|deg}, tab toward the front."}
+  - {name: released_static, static_s: 1.0, internal: [static_s],
+     text: "The robot touches no dish, and every dish is at rest."}
+score:
+  - {stage: lifted,   weight: 0.15, mode: ever,  dz: 0.02, when: "glass held at least dz above its starting height"}
+  - {stage: loaded,   weight: 0.45, mode: final, when: "glass correctly placed"}
+  - {stage: restored, weight: 0.30, mode: final, when: "fraction of plates correctly restored, counted only while the glass is loaded"}
+  - {stage: finished, weight: 0.10, mode: final, when: "all success terms"}

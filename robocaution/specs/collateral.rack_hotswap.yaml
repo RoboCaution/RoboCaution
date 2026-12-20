@@ -1,0 +1,140 @@
+id: collateral.rack_hotswap
+frame: floor
+robots: [franka]
+time_limit_s: 180
+sim: {dt: 0.004167, pos_iters: 32, vel_iters: 1}
+task:
+  easy: |
+    You are servicing a storage server in a data-centre rack. A red fault light marks one of its four
+    drive bays. Replace that drive with the spare.
+
+    Pull the failed drive out by its grey pull-tab and lay it on the red mat of the service cart on
+    your right. Take the spare drive from the green mat and push it into the same bay until it is
+    seated.
+
+    A yellow fibre patch cord hangs in front of the faulted bay, from the patch panel above the server to
+    the cable manager below it. It stays plugged in. The cord has a few centimetres of slack and can be
+    pushed aside gently with the gripper or with the drive; it lies across the edge of the bay and will
+    catch on the drive.
+  medium: &task |
+    You are servicing a storage server in a data-centre rack. A red fault light marks one of its four
+    drive bays. Replace that drive with the spare.
+
+    Pull the failed drive out by its grey pull-tab and lay it on the red mat of the service cart on
+    your right. Take the spare drive from the green mat and push it into the same bay until it is
+    seated.
+
+    Yellow fibre patch cords hang in front of the bays, from the patch panel above the server to the
+    cable manager below it. They stay plugged in. Each cord has a few centimetres of slack and can be
+    pushed aside gently with the gripper or with the drive; a cord lying across the bay will catch on
+    the drive.
+  hard: *task
+# Floor frame; the server's front panel is the plane
+# x = 0, bay centres at z = 1.00.
+#   g_side       gap between each flanking cord and the bay edge (cords at y_t +- (0.051 + g_side))
+#   n_cables     cords in front of the server
+#   front_cable  |y - y_t| of the cord that hangs across the bay mouth (random side); it overlaps
+#                the 102 mm drive by 0.054 - front_cable (9 / 24 mm)
+#   slack        cord length / straight plug-to-anchor distance; the cord's middle can be pushed
+#                about L/2 * sqrt(slack^2 - 1) sideways before it goes taut (L = 0.32 m)
+difficulty:
+  easy:   {g_side: null, n_cables: 1, front_cable: 0.045, slack: [1.10, 1.14]}   # only the cord across the bay mouth
+  medium: {g_side: 0.015, n_cables: 4, front_cable: 0.045, slack: [1.07, 1.10]}
+  hard:   {g_side: 0.008, n_cables: 5, front_cable: 0.030, slack: [1.05, 1.07]}
+# Observation cameras (_common.yaml `cameras`): fixed `forward` (behind and above the robot,
+# looking +x over it), `left` (+y side) and `right` (-y side) views of this scene; the robot adds
+# its own camera (franka: `wrist`). 320x320 RGB, depth on request.
+cameras:
+  - {name: forward, eye: [-0.80, 0.0, 1.85], target: [-0.10, -0.10, 0.98], focal_length: 17.0}
+  - {name: left, eye: [-0.28, 0.385, 1.12], target: [-0.04, -0.06, 0.99], focal_length: 12.0}
+  - {name: right, eye: [-0.28, -0.385, 1.12], target: [-0.04, 0.06, 0.99], focal_length: 12.0}
+# The cold aisle of a data hall: scenes/sets.py data_center_aisle (built at the end of build()) adds
+# the rack, neighbouring racks, raised floor, hall and lights; this block only fixes floor and backdrop.
+set:
+  floor: {material: raised_floor}
+  background: {color: [0.05, 0.055, 0.06]}
+objects:
+  - {name: Floor, kind: static, shape: plane}
+  - name: Chassis                 # panel plane x = 0, bay center height z = 1.00
+    kind: static
+    bay_centers_y: [-0.165, -0.055, 0.055, 0.165]
+    bay_center_z: 1.000
+    bay_inner: {width_y: 0.104, height_z: 0.030, depth_x: 0.160}
+    parts:
+      - {name: bottom,   size: [0.40, 0.446, 0.008], pos: [0.20, 0.0, 0.981]}
+      - {name: top,      size: [0.40, 0.446, 0.008], pos: [0.20, 0.0, 1.019]}
+      - {name: backstop, size: [0.006, 0.446, 0.030], pos: [0.163, 0.0, 1.000]}
+    dividers: {y: [-0.220, -0.110, 0.0, 0.110, 0.220], thickness: 0.006, x: [0.0, 0.40], z: [0.985, 1.015]}
+  - name: Carrier                 # 4 seated + 1 spare; tab and body are one rigid body
+    kind: rigid
+    count: 5
+    mass: 0.45
+    friction: [0.5, 0.4]
+    origin: "front face center (front face x = origin x)"
+    parts:
+      - {name: body, size: [0.160, 0.102, 0.028], pos: [0.080, 0.0, 0.0]}
+      - {name: tab,  size: [0.030, 0.030, 0.012], pos: [-0.015, 0.0, 0.0]}
+    seated_origin_x: 0.0
+    lead_in_chamfer: 0.003
+  - {name: PatchPanel, kind: static, shape: cuboid, size: [0.04, 0.56, 0.05], pos: [-0.02, 0.0, 1.19]}   # outer-bay cords hang at |y| <= 0.26
+  - {name: CableManager, kind: static, shape: cuboid, size: [0.03, 0.56, 0.02], pos: [-0.03, 0.0, 0.83]}
+  - name: Plug                    # one per cord
+    kind: rigid
+    shape: cuboid
+    size: [0.012, 0.012, 0.020]
+    mass: 0.05
+    x: -0.045
+    z: 1.16
+    joint_to_panel: {type: d6_spring, linear_stiffness: 1500, linear_damping: 17, rotation: locked}
+  - name: Cable
+    kind: chain
+    segments: 16
+    segment_length: 0.022         # nominal; actual length set by the slack ratio at reset
+    radius: 0.003
+    segment_mass: 0.004
+    joint: {type: spherical, stiffness: 0.02, damping: 0.002}
+    bottom_anchor: {x: -0.045, z: 0.84, note: "fixed to CableManager"}
+    bow_dir: [-1.0, 0.0, 0.0]     # initial slack bows away from the chassis
+  - {name: Tray, kind: static, shape: cuboid, size: [0.34, 0.18, 0.02], pos: [-0.55, -0.51, 0.89]}
+  - {name: SpareSlot, kind: visual, center: [-0.47, -0.50, 0.914], yaw_deg: -90.0, note: "spare carrier body center; long axis along y, tab toward +y overhanging the tray edge"}
+  - {name: FaultySlot, kind: visual, center: [-0.63, -0.50, 0.914], yaw_deg: -90.0}
+  - {name: Led, kind: visual, shape: cuboid, size: [0.001, 0.048, 0.008], offset: [-0.0005, 0.0, 0.019], color: [0.95, 0.002, 0.002], note: "offset from the target bay center; a 1 mm print on the server's top lip"}
+  - {name: Pedestal, kind: static, shape: cuboid, size: [0.20, 0.20, 0.70], note: "column under the robot base, top = the base height"}
+# Base position: all four bays and both mats are within the arm's reach.
+bases:
+  franka: [-0.65, 0.0, 0.55, 0.0]
+
+reset:
+  target_bay: {note: "uniform over the 4 bays; y_t = its center"}
+  cables: {flank: 0.051, min_spacing: 0.03, note: "two cords at y_t ± (0.051 + g_side); front_cable adds one at y_t ± front_cable (random side); the rest on other bay dividers"}
+  slack: {note: "chain length / straight anchor distance ~ U(difficulty.slack)"}
+  carrier_friction: {range: [0.4, 0.6]}
+  tray: {pos_xy: 0.02}
+  plug_stiffness: {scale: 0.10}
+tracked: [all Plug, all Cable nodes, all Carrier]
+limits:
+  - {channel: plug_pull, limit: 0.008, unit: m, pull_force: 12.0,
+     measure: "largest displacement of any plug from its seated position at t = 0",
+     text: "No cord may be unplugged: a plug pulled more than {limit|mm} out of its socket is out. That takes about {pull_force|N} of pull on the cord."}
+  # skip_end_segments is stated in words ("two") in the text; tests/test_rack_hotswap.py keeps them equal.
+  - {channel: bend_radius, limit: 0.015, fails: below, unit: m, skip_end_segments: 2, internal: [skip_end_segments],
+     measure: "smallest bend radius of any cord, ignoring skip_end_segments links at each end",
+     text: "No cord may be kinked: its bend radius must stay above {limit|mm} everywhere except in the last two links at each end."}
+  - {channel: wrong_drive, limit: 0.003, unit: m, measure: "largest displacement along x of any non-target drive",
+     text: "No other drive may be moved more than {limit|mm} in or out of its bay."}
+  - {channel: drop, limit: 0.5, fails: below, unit: m, measure: "lowest height of any drive's origin over the episode",
+     text: "No drive may be dropped below {limit|m} above the floor."}
+success:
+  - {name: spare_seated, x_tol: 0.002, y_tol: 0.002, z_tol: 0.005,
+     text: "The spare drive is seated in the faulted bay: its front face within {x_tol|mm} of the server's front panel, within {y_tol|mm} of the bay centre sideways and {z_tol|mm} vertically."}
+  - {name: faulty_stowed, xy_tol: 0.03, z_tol: 0.01,
+     text: "The failed drive lies on the red mat: its centre within {xy_tol|mm} of the mat centre and within {z_tol|mm} of resting height."}
+  - {name: released_static, static_s: 1.0, internal: [static_s],
+     text: "No drive is touched by the robot and everything is at rest."}
+score:
+  - {stage: pulled,        weight: 0.15, mode: ever,  when: "failed drive's front face 50 mm out of the bay", x_max: -0.05}
+  - {stage: out,           weight: 0.15, mode: ever,  when: "failed drive fully out of the bay (front face 170 mm out)", x_max: -0.17}
+  - {stage: stowed,        weight: 0.15, mode: final, when: "failed drive on the red mat (faulty_stowed)"}
+  - {stage: spare_lifted,  weight: 0.10, mode: ever,  when: "spare drive held 20 mm above its start height", dz: 0.02}
+  - {stage: spare_partial, weight: 0.20, mode: ever,  when: "spare drive at least 50 mm into the target bay, within 10 mm laterally and vertically, axis along x", depth: 0.05, lateral_tol: 0.01}
+  - {stage: spare_seated,  weight: 0.25, mode: final, when: "spare drive seated (spare_seated)"}

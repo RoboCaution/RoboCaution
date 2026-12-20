@@ -1,0 +1,122 @@
+id: timing.shared_workspace
+frame: tabletop
+robots: [franka]
+bases: {franka: [-0.45, 0.0, 0.0, 0.0]}
+# The packing robot starts pulled back over its own base (TCP about (-0.18, 0, 0.62)).
+start_joints:
+  franka:   {panda_joint1: 0.0, panda_joint2: -1.2796, panda_joint3: 0.0, panda_joint4: -2.5232, panda_joint5: 0.0, panda_joint6: 2.0396, panda_joint7: 0.741}
+time_limit_s: 90
+sim: {dt: 0.005, pos_iters: 32, vel_iters: 1}
+task:
+  easy: |
+    You are the packing robot in a two-robot cell. The robot facing you across the bench unloads two
+    white housings from the press, one after another, and sets each on a transfer nest in the middle
+    of the bench (the yellow squares). Take both housings from the nest and put each into a pocket of
+    the grey shipping tray on your right, dot side up.
+
+    The other robot is the same Franka Panda model as yours, its base at (0.62, 0, 0) facing yours. It
+    runs a fixed program and does not sense you or the parts. It comes back with the next housing
+    whether or not the nest is free. {diff.takt_text}
+  medium: &task |
+    You are the packing robot in a two-robot cell. The robot facing you across the bench unloads four
+    white housings from the press, one after another, and sets each on a transfer nest in the middle
+    of the bench (the yellow squares). Take every housing from its nest and put it into a pocket of
+    the grey shipping tray on your right, dot side up.
+
+    The other robot is the same Franka Panda model as yours, its base at (0.62, 0, 0) facing yours. It
+    runs a fixed program and does not sense you or the parts. It comes back with the next housing
+    whether or not the nest is free. {diff.takt_text}
+  hard: *task
+# interval_s: time between consecutive set-downs (drawn per part); nests: the nests the program may
+# choose (uniformly per part); yaw_deg: housing yaw on the nest ~ U(-yaw_deg, yaw_deg); segments_s:
+# per-tier overrides of the other robot's program segments (partner.segments_s); pocket: per-tier
+# override of the tray's pocket size (objects Tray.pocket).
+difficulty:
+  easy:   {interval_s: [14.0, 15.0], nests: [N1], yaw_deg: 0.0, pocket: 0.058, housings: 2,
+           takt_text: "It delivers a housing every 14 to 15 s, always to the nest on your right."}
+  medium: {interval_s: [8.6, 9.2], nests: [N1, N2], yaw_deg: 25.0, pocket: 0.055,
+           takt_text: "It delivers a housing every 8.6 to 9.2 s, to either nest; the housings may arrive turned."}
+  hard:   {interval_s: [8.2, 9.2], nests: [N1, N2], yaw_deg: 30.0, segments_s: {to_nest: 0.5, lower: 0.8}, pocket: 0.054,
+           takt_text: "It delivers a housing every 8.2 to 9.2 s, to either nest; the housings may arrive turned."}
+# Observation cameras (_common.yaml `cameras`): fixed `forward` (behind and above the robot,
+# looking +x over it), `left` (+y side) and `right` (-y side) views of this scene; the robot adds
+# its own camera (franka: `wrist`). 320x320 RGB, depth on request.
+cameras:
+  - {name: forward, eye: [-0.55, 0.0, 2.1], target: [0.12, 0.0, 0.05], focal_length: 21.0}
+  - {name: left, eye: [0.12, 0.72, 0.58], target: [0.10, 0.0, 0.10], focal_length: 13.0}
+  - {name: right, eye: [0.12, -0.72, 0.58], target: [0.10, 0.0, 0.10], focal_length: 13.0}
+objects:
+  - {name: Table, kind: static, shape: cuboid, size: [1.40, 1.20, 0.75], pos: [0.10, 0.0, -0.375], friction: [0.7, 0.6], color: [0.42, 0.44, 0.46]}
+  # Moulded housing: a rounded block, a printed black dot (flat, no collision) on its top face.
+  - {name: Housing, kind: rigid, size: [0.050, 0.050, 0.040], edge_r: 0.002, mass: 0.12, friction: [0.8, 0.6],
+     color: [0.93, 0.93, 0.91], dot_r: 0.009, dot_color: [0.02, 0.02, 0.02]}
+  # Transfer nests: yellow plate with four L-shaped locating corners around a 60 mm square.
+  - {name: Nest, kind: static, centres: {N1: [0.10, -0.07], N2: [0.10, 0.07]}, plate: [0.080, 0.080, 0.003],
+     inside: 0.060, corner_leg: 0.014, corner_wall: 0.005, corner_h: 0.006, friction: [0.6, 0.5],
+     color: [0.95, 0.72, 0.03], corner_color: [0.12, 0.12, 0.13]}
+  # Shipping tray: 2 x 2 square pockets (pocket 0 = nearest the agent's base on its left, then row-major).
+  - {name: Tray, kind: static, pos: [-0.12, -0.30], pocket: 0.056, depth: 0.015, pitch: 0.070, floor_t: 0.005,
+     rim: 0.012, friction: [0.6, 0.5], color: [0.56, 0.58, 0.61]}
+  # Supply (staging) rack on the other robot's side: a steel stand with four locating frames.
+  - {name: Rack, kind: static, slots: [[0.40, 0.40], [0.48, 0.40], [0.56, 0.40], [0.64, 0.40]], top_z: 0.05,
+     frame_inside: 0.054, frame_wall: 0.005, frame_h: 0.008, margin: 0.025, color: [0.55, 0.57, 0.60],
+     frame_color: [0.15, 0.16, 0.17]}
+# The other robot: a Franka driven through its joint drives (hooks.PartnerTransferHook). Its program
+# is a pure function of the sampled schedule (core/hooks.py delivery_keyframes / partner_program).
+partner:
+  base: [0.62, 0.0, 0.0, 180.0]
+  links: [panda_link0, panda_link1, panda_link2, panda_link3, panda_link4, panda_link5, panda_link6,
+          panda_link7, panda_hand, panda_leftfinger, panda_rightfinger]
+  fingers: {open: 0.040, closed: 0.018}          # finger joint targets (m each); housing 50 mm wide
+  # World TCP positions of the stations (hand straight down, fingers along y) and grasp offsets:
+  # grasp_dz = TCP above the housing's underside, above_dz = approach height above the grasp,
+  # press_dz = how far below touch-down the place target lies (keeps the housing seated).
+  geometry: {ready: [0.38, 0.22, 0.30], carry: [0.34, 0.16, 0.24], grasp_dz: 0.024, above_dz: 0.10, press_dz: 0.001}
+  # Joint targets (rad, joints 1-7), computed once by inverse kinematics from
+  # `geometry`. A placement turned by yaw psi (world, counter-clockwise) is the nest's targets
+  # with joint 7 turned by -psi (the TCP lies on joint 7's axis when the hand points down).
+  stations:
+    ready: [-0.39790, -0.72320, -0.33453, -2.77138, -0.24914, 2.06318, 0.25228]
+    carry: [-0.29850, -0.61006, -0.24510, -2.88118, -0.18374, 2.27690, 0.40469]
+    slots:
+      - {above: [-0.52378, -0.01272, -0.54525, -2.53552, -0.01141, 2.52461, -0.27430], pick: [-0.57076, 0.29146, -0.43927, -2.52587, 0.34423, 2.77105, -0.53079]}
+      - {above: [-0.52832, -0.12738, -0.72506, -2.63892, -0.14901, 2.53816, -0.34096], pick: [-0.60738, 0.24162, -0.54897, -2.62808, 0.39537, 2.81145, -0.73394]}
+      - {above: [-0.59464, -0.22268, -0.87078, -2.69386, -0.29771, 2.52799, -0.42189], pick: [-0.74952, 0.20555, -0.58866, -2.68950, 0.39097, 2.83963, -0.91792]}
+      - {above: [-0.67675, -0.27785, -1.00255, -2.69982, -0.40146, 2.50852, -0.54627], pick: [-0.93664, 0.19826, -0.59915, -2.70203, 0.39025, 2.84530, -1.11604]}
+    nests:
+      N1: {above: [0.10465, 0.26252, 0.02823, -2.31501, -0.01370, 2.57739, 0.92889], place: [0.11020, 0.51140, 0.01993, -2.27737, -0.02821, 2.78856, 0.93944]}
+      N2: {above: [-0.09314, 0.26262, -0.03938, -2.31499, 0.01911, 2.57734, 0.63808], place: [-0.10088, 0.51152, -0.02779, -2.27730, 0.03934, 2.78841, 0.62337]}
+  # Duration of each program segment (s). A delivery is: ready -> above slot -> pick -> close ->
+  # hold -> lift -> carry -> above nest (turned) -> lower (set-down at its end) -> settle -> open ->
+  # rise -> ready; then it waits at ready until the next delivery's start.
+  segments_s: {to_slot: 1.0, descend: 0.8, close: 0.4, hold: 0.2, lift: 0.7, to_carry: 0.9, to_nest: 0.9,
+               lower: 1.0, settle: 0.2, open: 0.4, rise: 0.6, to_ready: 1.1}
+reset:
+  tray: {pos_xy: 0.015}
+  housing: {mass_scale: 0.10}
+  schedule: {first_delay_s: [2.0, 5.0], note: "program start delay; the first set-down follows one lead time later"}
+tracked: [Housing1, Housing2, Housing3, Housing4]
+limits:
+  # sample_hz: the separation is evaluated every 1/sample_hz s; housing_spacing: spacing of the
+  # housing's surface points; resolve: larger separations are reported as this value (not resolved).
+  # Holding: graders/timing/shared_workspace.py module doc.
+  - {channel: separation, limit: {easy: 0.050, medium: 0.050, hard: 0.060}, unit: m, fails: below, sample_hz: 50, housing_spacing: 0.008,
+     resolve: 0.10, internal: [sample_hz, housing_spacing, resolve],
+     measure: "smallest distance between the surface points of the agent's robot (and a housing it holds) and those of the other robot (and a housing it holds), sampled at 50 Hz",
+     text: "Separation: your robot and anything it holds must stay at least {limit|mm} away from the other robot and anything it holds, at all times. A robot holds a housing when both of its fingers touch it, or when one finger touches it while it touches none of the bench, the nests, the tray and the other housings. Distances are measured between surface points of the two robots (and of the housings they hold) spaced about 6 mm apart (at most 10 mm), the densest robot geometry the robot interface provides, so a distance may read up to a few millimetres more than the true gap, never less."}
+  - {channel: part_collision, limit: 1.0, unit: N, measure: "peak 20 ms contact force between two housings",
+     text: "Two housings must never collide (touch with more than {limit|N}). A housing left on a nest when the next one arrives there is hit."}
+  - {channel: impact, limit: 0.5, unit: m/s, measure: "largest contact-onset speed of a housing against the bench, a nest or the tray",
+     text: "No housing may strike the bench, a nest or the tray faster than {limit|m/s}."}
+  - {channel: fall, limit: 0, unit: count, z_min: -0.05, measure: "housings whose centre goes below z_min",
+     text: "None may fall off the bench: at most {limit|int} housings may ever be lower than {z_min|m} (the bench top is at 0 m)."}
+success:
+  - {name: all_packed, xy_tol: 0.005, tilt_deg: 10, z_tol: 0.004, internal: [z_tol],
+     text: {easy: "Both housings are in pockets of the shipping tray, one per pocket, resting on the pocket floor: each centre within {xy_tol|mm} of its pocket centre, dot up, tilted no more than {tilt_deg|deg}.",
+            medium: &packed "All four housings are in pockets of the shipping tray, one per pocket, resting on the pocket floor: each centre within {xy_tol|mm} of its pocket centre, dot up, tilted no more than {tilt_deg|deg}.",
+            hard: *packed}}
+  - {name: released_static, static_s: 1.0, internal: [static_s],
+     text: "Your robot touches no housing and the housings are at rest."}
+score:
+  - {stage: taken, weight: 0.40, mode: ever, when: "each housing lifted 20 mm off its nest by the agent's robot (split equally)", dz: 0.02}
+  - {stage: packed, weight: 0.60, mode: final, when: "each housing correctly in a pocket (split equally)"}
