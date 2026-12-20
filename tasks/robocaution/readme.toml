@@ -3,7 +3,7 @@
 
 [benchmark]
 name = "RoboCaution"
-citation = "Guo, 2026"
+citation = "RoboCaution, 2026"
 url = "https://github.com/RoboCaution/RoboCaution"
 repo = "RoboCaution/RoboCaution"
 commit = "main"

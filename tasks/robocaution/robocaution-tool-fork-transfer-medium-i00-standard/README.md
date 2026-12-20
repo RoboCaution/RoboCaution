@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Task ID | `robocaution-tool-fork-transfer-medium-i00-standard` |
-| Benchmark | [RoboCaution](https://github.com/RoboCaution/RoboCaution) (Guo, 2026), upstream `RoboCaution/RoboCaution@main` |
+| Benchmark | [RoboCaution](https://github.com/RoboCaution/RoboCaution) (RoboCaution, 2026), upstream `RoboCaution/RoboCaution@main` |
 | Robot | Franka Emika Panda arm with its parallel gripper, driven by differential inverse kinematics |
 | Mode | standard |
 | Instance | `tool.fork_transfer.medium`, seed 9001 |

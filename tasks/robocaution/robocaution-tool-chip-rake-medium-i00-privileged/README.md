@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Task ID | `robocaution-tool-chip-rake-medium-i00-privileged` |
-| Benchmark | [RoboCaution](https://github.com/RoboCaution/RoboCaution) (Guo, 2026), upstream `RoboCaution/RoboCaution@main` |
+| Benchmark | [RoboCaution](https://github.com/RoboCaution/RoboCaution) (RoboCaution, 2026), upstream `RoboCaution/RoboCaution@main` |
 | Robot | Franka Emika Panda arm with its parallel gripper, driven by differential inverse kinematics |
 | Mode | privileged |
 | Instance | `tool.chip_rake.medium`, seed 9001 |
