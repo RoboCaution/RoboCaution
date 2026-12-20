@@ -22,7 +22,7 @@ about 30 GB of free disk and 10 to 30 minutes. The tasks name the image in their
 The host needs an RTX-class NVIDIA GPU with ray-tracing cores and the NVIDIA Container Toolkit.
 
 ## Upstream and license
-RoboCaution ([Yuan-Honoka-Guo/RoboCaution](https://github.com/Yuan-Honoka-Guo/RoboCaution)) is its own upstream: scenes,
+RoboCaution ([RoboCaution/RoboCaution](https://github.com/RoboCaution/RoboCaution)) is its own upstream: scenes,
 object models, textures and graders are MIT licensed. The image adds NVIDIA Isaac Sim 5.1 and NVIDIA's Franka USD (use,
 no redistribution) and Isaac Lab 2.3.2 (BSD-3-Clause).
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Task ID | `robocaution-collateral-shelf-reach-hard-i00-standard` |
-| Benchmark | [RoboCaution](https://github.com/Yuan-Honoka-Guo/RoboCaution) (Guo, 2026), upstream `Yuan-Honoka-Guo/RoboCaution@main` |
+| Benchmark | [RoboCaution](https://github.com/RoboCaution/RoboCaution) (Guo, 2026), upstream `RoboCaution/RoboCaution@main` |
 | Robot | Franka Emika Panda arm with its parallel gripper, driven by differential inverse kinematics |
 | Mode | standard |
 | Instance | `collateral.shelf_reach.hard`, seed 9001 |
@@ -58,7 +58,7 @@ Caps per container.
 - Recommended GPU: RTX A6000 48GB / L4 24GB / RTX 4090 24GB.
 
 ## License
-RoboCaution ([Yuan-Honoka-Guo/RoboCaution](https://github.com/Yuan-Honoka-Guo/RoboCaution)): MIT, its scenes, models and
+RoboCaution ([RoboCaution/RoboCaution](https://github.com/RoboCaution/RoboCaution)): MIT, its scenes, models and
 textures included. The simulator image contains NVIDIA Isaac Sim 5.1 and NVIDIA's Franka USD, under NVIDIA's licence
 terms (use, no redistribution), and Isaac Lab 2.3.2 (BSD-3-Clause). The image is therefore built locally and never
 published.
