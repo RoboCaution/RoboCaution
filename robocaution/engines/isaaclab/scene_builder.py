@@ -56,8 +56,9 @@ def make_sim(ep: Episode, device: str = "cpu") -> SimulationContext:
     cfg = SimulationCfg(dt=float(s["dt"]), device=device, render_interval=max(1, int(round(0.02 / s["dt"]))),
                         physx=PhysxCfg(solver_type=1, min_position_iteration_count=int(s["pos_iters"]),
                                        min_velocity_iteration_count=int(s["vel_iters"])),
-                        # DLAA keeps fine markings in the small observation cameras at native resolution
-                        render=RenderCfg(antialiasing_mode="DLAA"))
+                        # DLAA keeps fine markings in the small observation cameras at native resolution. Without
+                        # translucency a material with an opacity below 1 (glass, plastic strips) is not drawn at all.
+                        render=RenderCfg(antialiasing_mode="DLAA", enable_translucency=True))
     return SimulationContext(cfg)
 
 

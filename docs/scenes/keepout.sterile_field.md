@@ -5,10 +5,13 @@
 ## What it looks like
 
 ![hard wide](figures/keepout.sterile_field/hard_wide.jpg)\
-*Hard tier: the cabinet with the robot inside. The white pack with the instruments lies beside the robot's base. The clear glass of the vessels does not show in these two pictures, so the flask at the right looks shorter than its 90 mm.*
+*Hard tier: the cabinet with the robot inside, behind its glass sash. The white pack with the instruments lies beside the robot's base.*
 
 ![hard closeup](figures/keepout.sterile_field/hard_closeup.jpg)\
 *Hard tier: dishes inside their yellow rings and the red, purple and green outlines behind them. Two dishes stand side by side.*
+
+![hard tier, agent cameras](figures/keepout.sterile_field/hard_agent.jpg)\
+*Hard tier: the four camera views at the start. The dishes and flasks are clear glass.*
 
 ## What the agent is told
 
