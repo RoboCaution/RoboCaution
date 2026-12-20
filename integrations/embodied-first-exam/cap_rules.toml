@@ -4,14 +4,14 @@ match = "^robocaution-.*-privileged$"
 main = { cpus = 8, memory_gb = 24, pids = 4096, gpu_memory_gb = 16, disk_gb = 10 }
 gpu_types = ["L40S", "L40", "L4", "RTX 4090", "RTX 6000 Ada", "RTX A6000"]
 recommended_gpu = "RTX A6000 48GB / L4 24GB / RTX 4090 24GB"
-measured = "TO BE FILLED"
-caps_measured = "TO BE FILLED"
+measured = "RTX A6000, 64-core host, driver 545.23: a process that renders, compiling its shaders in a new container (robocaution.efe.warmup, the same work as the sim service's) 12.7 GiB of memory, 2.75 GiB of GPU memory, 356 threads; with compiled shaders 3.4 GiB"
+caps_measured = "memory: 12.7 GiB -> max(1.5 x peak, peak + 3) = 19.1, plus a second warm process beside it (check_trajectory.py, 3.4 GiB): 24 GiB; GPU memory: 2.75 GiB -> at least 16 GiB for Isaac Sim: 16 GiB; threads: 356 on a 64-core host, and Isaac Sim's pools grow with the cores: 4096; disk: no agent trial yet, the minimum (10 GiB)"
 
 [[cap]]
 match = "^robocaution-.*-standard$"
 main = { cpus = 4, memory_gb = 8, pids = 1024, disk_gb = 10 }
-sim = { cpus = 8, memory_gb = 24, pids = 4096, gpu_memory_gb = 16 }
+sim = { cpus = 8, memory_gb = 20, pids = 4096, gpu_memory_gb = 16 }
 gpu_types = ["L40S", "L40", "L4", "RTX 4090", "RTX 6000 Ada", "RTX A6000"]
 recommended_gpu = "RTX A6000 48GB / L4 24GB / RTX 4090 24GB"
-measured = "TO BE FILLED"
-caps_measured = "TO BE FILLED"
+measured = "RTX A6000, 64-core host, driver 545.23, Harbor oracle trials and the service with the reference trajectory of every task: the sim service 12.7 GiB of memory while it compiles its shaders, 3.3-3.5 GiB afterwards, 2.75 GiB of GPU memory, 356 threads; the oracle's client 0.02 GiB"
+caps_measured = "the sim service: memory 12.7 GiB -> max(1.5 x peak, peak + 3) = 19.1, rounded up: 20 GiB; GPU memory 2.75 GiB -> at least 16 GiB for Isaac Sim: 16 GiB; threads: 356 on a 64-core host, and Isaac Sim's pools grow with the cores: 4096; main: no agent trial yet, room for an agent harness and its image processing: 8 GiB, 1024 processes, 10 GiB of disk"

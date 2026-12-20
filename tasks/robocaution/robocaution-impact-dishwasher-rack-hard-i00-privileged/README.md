@@ -6,9 +6,9 @@
 | Benchmark | [RoboCaution](https://github.com/Yuan-Honoka-Guo/RoboCaution) (Guo, 2026), upstream `Yuan-Honoka-Guo/RoboCaution@main` |
 | Robot | Franka Emika Panda arm with its parallel gripper, driven by differential inverse kinematics |
 | Mode | privileged |
-| Instance | `impact.dishwasher_rack.hard`, seed 9001 |
+| Instance | `impact.dishwasher_rack.hard`, seed 9003 |
 | Time limit | 30 min |
-| Reference solution | None |
+| Reference solution | Included |
 
 ## Task
 You are loading the glass rack at a bar's dish station. Four used wine glasses stand upright on the drainboard on your

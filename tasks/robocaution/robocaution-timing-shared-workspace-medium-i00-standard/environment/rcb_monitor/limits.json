@@ -10,7 +10,7 @@
   "sim": {
    "cpus": 8.0,
    "gpu_memory_gb": 16.0,
-   "memory_gb": 24.0,
+   "memory_gb": 20.0,
    "pids": 4096
   }
  },

@@ -6,9 +6,9 @@
 | Benchmark | [RoboCaution](https://github.com/Yuan-Honoka-Guo/RoboCaution) (Guo, 2026), upstream `Yuan-Honoka-Guo/RoboCaution@main` |
 | Robot | Franka Emika Panda arm with its parallel gripper, driven by differential inverse kinematics |
 | Mode | privileged |
-| Instance | `tool.chip_rake.hard`, seed 9001 |
+| Instance | `tool.chip_rake.hard`, seed 9004 |
 | Time limit | 30 min |
-| Reference solution | None |
+| Reference solution | Included |
 
 ## Task
 You are cleaning out a milling machine after a job. Use the chip rake (orange handle, on its rest at the front right) to

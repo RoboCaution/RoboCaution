@@ -1,3 +1,0 @@
-[[replace]]
-old = "`tool.chip_rake.hard`, seed 9001 |"
-new = "`tool.chip_rake.hard`, seed 9004 |"

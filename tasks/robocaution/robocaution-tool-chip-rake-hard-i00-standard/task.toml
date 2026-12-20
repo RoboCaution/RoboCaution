@@ -24,9 +24,8 @@ robot = "franka-panda"
 family = "tool.chip_rake.hard"
 dynamics = "static"
 protocol = "eai-standard/3.0"
-oracle = "none"
-oracle_evidence = "No reference trajectory yet for any of the task's seeds."
-instance_seed = 9001
+oracle = "full"
+instance_seed = 9004
 expert_time_estimate_hours = 2.0
 difficulty = "hard"
 

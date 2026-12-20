@@ -6,9 +6,9 @@
 | Benchmark | [RoboCaution](https://github.com/Yuan-Honoka-Guo/RoboCaution) (Guo, 2026), upstream `Yuan-Honoka-Guo/RoboCaution@main` |
 | Robot | Franka Emika Panda arm with its parallel gripper, driven by differential inverse kinematics |
 | Mode | standard |
-| Instance | `tool.chip_rake.hard`, seed 9001 |
+| Instance | `tool.chip_rake.hard`, seed 9004 |
 | Time limit | 30 min |
-| Reference solution | None |
+| Reference solution | Included |
 
 ## Task
 You are cleaning out a milling machine after a job. Use the chip rake (orange handle, on its rest at the front right) to
@@ -57,7 +57,7 @@ Caps per container.
 | Container | CPUs | Memory | Processes | GPU memory | Disk |
 |---|---|---|---|---|---|
 | `main` (the agent's) | 4 | 8 GiB | 1024 | no GPU | 10 GiB |
-| `sim` | 8 | 24 GiB | 4096 | 16 GiB | — |
+| `sim` | 8 | 20 GiB | 4096 | 16 GiB | — |
 | verifier (as `main`) | 4 | 8 GiB | no cap | no GPU | 10 GiB |
 
 - GPU: an RTX-class NVIDIA GPU (ray-tracing cores), one of the models in `gpu_types`: L40S, L40, L4, RTX 4090, RTX 6000 Ada, RTX A6000, held by `sim`.

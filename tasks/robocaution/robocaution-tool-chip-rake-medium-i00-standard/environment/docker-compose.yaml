@@ -9,7 +9,7 @@ services:
     depends_on: [sim]
   sim:
     cpus: 8   # rcb-monitor
-    mem_limit: 24576m   # rcb-monitor
+    mem_limit: 20480m   # rcb-monitor
     pids_limit: 4096   # rcb-monitor
     x-gpu-memory-gb: 16   # GiB   # rcb-monitor
     build:
