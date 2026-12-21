@@ -37,6 +37,15 @@ harbor run -p tasks/robocaution/robocaution-load-grocery-bag-easy-i00-standard -
 harbor run -p tasks/robocaution/robocaution-load-grocery-bag-hard-i00-standard -a claude-code -m anthropic/claude-opus-5-5
 ```
 
+The agent gets 30 minutes by default. For a different budget, stage the task with `--wall-clock-minutes` using the
+Python environment where Harbor is installed, then point `harbor run -p` at the staged directory. The staged copy
+uses the same budget in the Harbor timeout, agent instructions, resource monitor, and Standard-mode simulator.
+
+```bash
+python tools/stage_tasks.py tasks/robocaution/robocaution-load-grocery-bag-easy-i00-standard /tmp/robocaution-90m --wall-clock-minutes 90
+harbor run -p /tmp/robocaution-90m -a claude-code -m anthropic/claude-opus-5-5
+```
+
 The image contains NVIDIA Isaac Sim, which may be used but not redistributed, so it is built locally and never
 published; building it accepts NVIDIA's licence ([BUILD_ONLY](images/robocaution/BUILD_ONLY)). Its name is the one EFE
 gives such images; nothing is pulled from or pushed to that registry under it. The small public images the tasks also use
