@@ -1,0 +1,18 @@
+services:
+  main:
+    environment:   # rcb-monitor
+      LP_NUM_THREADS: "8"   # rcb-monitor
+    pids_limit: 4096
+    x-gpu-memory-gb: 16
+    shm_size: "8gb"
+    volumes:
+      - verifier_cache_trusted:/cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+volumes:
+  verifier_cache_trusted:

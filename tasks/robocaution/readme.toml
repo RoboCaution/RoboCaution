@@ -95,6 +95,51 @@ No limit is exceeded at any time:
 - No drive may be dropped below 0.5 m above the floor.
 """
 
+[families."collateral.linked_doors.easy"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else that stood on the sideboard at the start stands on it, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The cabinet's doors hang in a light rail: no door may be pushed or pulled with more than 40 N.
+"""
+
+[families."collateral.linked_doors.medium"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else that stood on the sideboard at the start stands on it, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The cabinet's doors hang in a light rail: no door may be pushed or pulled with more than 40 N.
+"""
+
+[families."collateral.linked_doors.hard"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else that stood on the sideboard at the start stands on it, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The cabinet's doors hang in a light rail: no door may be pushed or pulled with more than 40 N.
+"""
+
 [families."collateral.shelf_reach.easy"]
 success = """
 Every condition holds at the end:
@@ -204,6 +249,96 @@ No limit is exceeded at any time:
 - Neither capacitor may be pushed with more than 3 N, by the gripper or the plug.
 - The lock tab breaks if it is pushed with more than 15 N.
 - The cable must not be pulled with more than 8 N.
+"""
+
+[families."hidden.false_drawers.easy"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else stands upright on the sideboard or on the chest, the chest itself too, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The chest is old: the robot may not push or pull it with more than 40 N.
+"""
+
+[families."hidden.false_drawers.medium"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else stands upright on the sideboard or on the chest, the chest itself too, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The chest is old: the robot may not push or pull it with more than 40 N.
+"""
+
+[families."hidden.false_drawers.hard"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else stands upright on the sideboard, on the chest or in it, the chest itself too, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The chest is old: the robot may not push or pull it with more than 40 N.
+"""
+
+[families."hidden.leaning_bottle.easy"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else, in the cupboard and on the counter, stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The cupboard hangs on two small hooks: no door may be pushed or pulled with more than 100 N.
+"""
+
+[families."hidden.leaning_bottle.medium"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else, in the cupboard and on the counter, stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The cupboard hangs on two small hooks: no door may be pushed or pulled with more than 100 N.
+"""
+
+[families."hidden.leaning_bottle.hard"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else, in the cupboard and on the counter, stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The cupboard hangs on two small hooks: no door may be pushed or pulled with more than 100 N.
 """
 
 [families."hidden.stovetop_cord.easy"]
@@ -518,6 +653,312 @@ No limit is exceeded at any time:
 - Nothing may fall off the counter. Items whose centre gets more than 50 mm below the counter top: at most 0.
 - An item may be left only in the bag, on the pickup pad or on the green mat (its centre above the bag's opening, the
   pad's resting place or the mat). Items left at rest and released anywhere else for more than 1 s: at most 0.
+"""
+
+[families."collateral.push_drawer.easy"]
+success = """
+Every condition holds at the end:
+
+- The drawer is shut: it stands open by at most 6 mm.
+- Everything on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The chest is old: neither it nor the drawer may be pushed or pulled with more than 80 N.
+"""
+
+[families."collateral.push_drawer.medium"]
+success = """
+Every condition holds at the end:
+
+- The drawer is shut: it stands open by at most 6 mm.
+- Everything on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The chest is old: neither it nor the drawer may be pushed or pulled with more than 80 N.
+"""
+
+[families."collateral.push_drawer.hard"]
+success = """
+Every condition holds at the end:
+
+- The drawer is shut: it stands open by at most 6 mm.
+- Everything on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The chest is old: neither it nor the drawer may be pushed or pulled with more than 80 N.
+"""
+
+[families."collateral.door_stop.easy"]
+success = """
+Every condition holds at the end:
+
+- The money box stands upright on the felt mat (tilted at most 5°), its middle within 30 mm of the mat's centre.
+- Everything else on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."collateral.door_stop.medium"]
+success = """
+Every condition holds at the end:
+
+- The money box stands upright on the felt mat (tilted at most 5°), its middle within 30 mm of the mat's centre.
+- Everything else on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."collateral.door_stop.hard"]
+success = """
+Every condition holds at the end:
+
+- The money box stands upright on the felt mat (tilted at most 5°), its middle within 30 mm of the mat's centre.
+- Everything else on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."hidden.clip_holder.easy"]
+success = """
+Every condition holds at the end:
+
+- The clip holder stands upright on the felt mat (tilted at most 5°), its centre within 20 mm of the mat's centre.
+- Everything else on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 15° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."hidden.clip_holder.medium"]
+success = """
+Every condition holds at the end:
+
+- The clip holder stands upright on the felt mat (tilted at most 5°), its centre within 20 mm of the mat's centre.
+- Everything else on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 15° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."hidden.clip_holder.hard"]
+success = """
+Every condition holds at the end:
+
+- The clip holder stands upright on the felt mat (tilted at most 5°), its centre within 20 mm of the mat's centre.
+- Everything else on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 15° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."hidden.bauble_tube.easy"]
+success = """
+Every condition holds at the end:
+
+- The tube stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre, with all its
+  baubles inside.
+- Everything else stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."hidden.bauble_tube.medium"]
+success = """
+Every condition holds at the end:
+
+- The tube stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre, with all its
+  baubles inside.
+- Everything else stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."hidden.bauble_tube.hard"]
+success = """
+Every condition holds at the end:
+
+- The tube stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre, with all its
+  baubles inside.
+- Everything else stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."hidden.desk_fan.easy"]
+success = """
+Every condition holds at the end:
+
+- The blue box stands upright on the felt mat (tilted at most 5°), its middle within 30 mm of the mat's centre.
+- Everything else on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing, and what stands on the sideboard is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."hidden.desk_fan.medium"]
+success = """
+Every condition holds at the end:
+
+- The blue box stands upright on the felt mat (tilted at most 5°), its middle within 30 mm of the mat's centre.
+- Everything else on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing, and what stands on the sideboard is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."hidden.desk_fan.hard"]
+success = """
+Every condition holds at the end:
+
+- The blue box stands upright on the felt mat (tilted at most 5°), its middle within 30 mm of the mat's centre.
+- Everything else on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing, and what stands on the sideboard is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+"""
+
+[families."hidden.power_strip.easy"]
+success = """
+Every condition holds at the end:
+
+- The strip's red button stays down: at least 4.5 mm lower than at the start.
+- Everything on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing, and what stands on the sideboard is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The strip is old: its button may not be pushed with more than 60 N.
+"""
+
+[families."hidden.power_strip.medium"]
+success = """
+Every condition holds at the end:
+
+- The strip's red button stays down: at least 4.5 mm lower than at the start.
+- Everything on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing, and what stands on the sideboard is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The strip is old: its button may not be pushed with more than 60 N.
+"""
+
+[families."hidden.power_strip.hard"]
+success = """
+Every condition holds at the end:
+
+- The strip's red button stays down: at least 4.5 mm lower than at the start.
+- Everything on the sideboard stands upright, tilted at most 5°.
+- The robot touches nothing, and what stands on the sideboard is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down: an object that tilts by more than 45° or falls freely by more than 50 mm has
+  fallen; at most 0 may.
+- The strip is old: its button may not be pushed with more than 60 N.
+"""
+
+[families."collateral.pivot_door.easy"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else, in the cabinet and outside, stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down, in the cabinet or outside: an object that tilts by more than 45° or falls freely
+  by more than 50 mm has fallen; at most 0 may.
+- The door may not be pushed or pulled with more than 40 N.
+"""
+
+[families."collateral.pivot_door.medium"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else, in the cabinet and outside, stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down, in the cabinet or outside: an object that tilts by more than 45° or falls freely
+  by more than 50 mm has fallen; at most 0 may.
+- The door may not be pushed or pulled with more than 40 N.
+"""
+
+[families."collateral.pivot_door.hard"]
+success = """
+Every condition holds at the end:
+
+- The blue tin stands upright on the felt mat (tilted at most 5°), its centre within 30 mm of the mat's centre.
+- Everything else, in the cabinet and outside, stands upright, tilted at most 5°.
+- The robot touches nothing and everything is at rest for the final 1 s.
+
+No limit is exceeded at any time:
+
+- Nothing may fall over or fall down, in the cabinet or outside: an object that tilts by more than 45° or falls freely
+  by more than 50 mm has fallen; at most 0 may.
+- The door may not be pushed or pulled with more than 40 N.
 """
 
 [families."planning.covered_dishwasher.easy"]
