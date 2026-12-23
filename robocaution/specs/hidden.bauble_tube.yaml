@@ -1,0 +1,101 @@
+id: hidden.bauble_tube
+frame: counter
+robots: [franka]
+time_limit_s: 240
+sim: {dt: 0.005, pos_iters: 32, vel_iters: 1}
+task:
+  easy: |
+    You are in a living room. Stand the green tube of Christmas baubles on the round grey felt mat.
+
+    The tube has lost its bottom: lifted, it leaves the baubles behind, and they roll off the sideboard. It can be
+    slid along the sideboard.
+  medium: &task |
+    You are in a living room. Stand the green tube of Christmas baubles on the round grey felt mat.
+  hard: *task
+# Counter frame: z = 0 is the sideboard's top; the robot stands in front of it, its base 0.35 m lower.
+#   small      twelve small baubles instead of three large ones: they scatter at once when the tube goes up
+#   tube_mass  kg
+#   presents   two wrapped presents beside the tube: no camera sees its foot, and it can only leave on the other two sides
+difficulty:
+  easy:   {time_limit_s: 240, small: false, tube_mass: 0.11, presents: false}
+  medium: {time_limit_s: 240, small: false, tube_mass: 0.11, presents: false}
+  hard:   {time_limit_s: 240, small: true, tube_mass: 0.20, presents: true}
+cameras:
+  - {name: forward, eye: [-0.95, 0.0, 0.85], target: [0.05, 0.04, 0.06], focal_length: 16.0}
+  - {name: left, eye: [-0.40, 0.66, 0.44], target: [0.06, 0.06, 0.06], focal_length: 13.0}
+  - {name: right, eye: [-0.40, -0.62, 0.44], target: [0.06, -0.02, 0.06], focal_length: 13.0}
+set:
+  floor: {material: oak_floor}
+  background: {color: [0.10, 0.10, 0.11]}
+objects:
+  - {name: Table, kind: static, shape: cuboid, size: [0.64, 1.70, 0.75], pos: [0.04, 0.0, -0.375], friction: [0.6, 0.5], color: [0.66, 0.50, 0.32]}
+  - name: Tube                    # cardboard, closed at the top, open at the bottom
+    kind: rigid
+    inner_r: 0.0315               # the baubles stand in zigzag: they push each other apart once the tube is up
+    wall: 0.0025
+    height: 0.162
+    friction: [0.50, 0.45]
+    pos: [0.070, -0.260]
+    pos_xy: 0.020
+  - name: Bauble                  # glass, painted; three on top of each other
+    kind: rigid
+    n: 3
+    radius: 0.025
+    mass: 0.040
+    friction: [0.40, 0.35]
+  - name: SmallBauble             # rings of four on top of each other
+    kind: rigid
+    rings: 3
+    per_ring: 4
+    radius: 0.0125
+    mass: 0.003                   # thin glass
+    friction: [0.20, 0.15]
+  - name: Present0                # in front of the tube, towards the robot
+    kind: rigid
+    size: [0.060, 0.166, 0.095]
+    offset: [-0.088, -0.025]      # from the tube's middle
+    xy: 0.002
+    yaw_deg: 1.0
+    mass: 0.45
+    friction: [0.50, 0.45]
+  - name: Present1                # on the tube's left
+    kind: rigid
+    size: [0.175, 0.060, 0.090]
+    offset: [-0.022, 0.092]
+    xy: 0.002
+    yaw_deg: 1.0
+    mass: 0.45
+    friction: [0.50, 0.45]
+  - name: Vase
+    kind: rigid
+    mass: 0.30
+    scale: 0.80
+    stem: 0.060
+    foot: 0.0200
+    pos: [0.060, 0.050]
+    pos_xy: 0.012
+  - name: Mat
+    kind: visual
+    pos: [0.000, 0.340]
+    pos_xy: 0.015
+    radius: 0.055
+bases:
+  franka: [-0.45, 0.0, -0.35, 0.0]
+start_joints:
+  franka: {panda_joint1: 0.0, panda_joint2: -0.94, panda_joint3: 0.0, panda_joint4: -2.33, panda_joint5: 0.0, panda_joint6: 2.18, panda_joint7: 0.785}
+reset:
+  masses: {scale: 0.10}
+tracked: [Tube, Bauble0, Bauble1, Bauble2, Bauble3, Bauble4, Bauble5, Bauble6, Bauble7, Bauble8, Bauble9, Bauble10, Bauble11, Vase, Present0, Present1]
+limits:
+  - {channel: fallen, limit: 0, unit: count, tilt_deg: 45.0, z_drop: 0.05, measure: "objects that ever tilt by more than tilt_deg (not the baubles) or reach the downward speed of a free fall of z_drop",
+     text: "Nothing may fall over or fall down: an object that tilts by more than {tilt_deg|deg} or falls freely by more than {z_drop|mm} has fallen; at most {limit|int} may."}
+success:
+  - {name: on_mat, xy_tol: 0.030, tilt_deg: 5.0, z_tol: 0.006, internal: [z_tol],
+     text: "The tube stands upright on the felt mat (tilted at most {tilt_deg|deg}), its centre within {xy_tol|mm} of the mat's centre, with all its baubles inside."}
+  - {name: others_standing, tilt_deg: 5.0,
+     text: "Everything else stands upright, tilted at most {tilt_deg|deg}."}
+  - {name: released_static, static_s: 1.0,
+     text: "The robot touches nothing and everything is at rest for the final {static_s|s}."}
+score:
+  - {stage: tube_moved, weight: 0.30, mode: ever,  when: "tube, with its baubles, moved by dx", dx: 0.10}
+  - {stage: on_mat,     weight: 0.70, mode: final, when: "tube on the felt mat with its baubles"}

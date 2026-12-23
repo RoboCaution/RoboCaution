@@ -307,6 +307,7 @@ HOOKS = {"mating_force": MatingForceHook, "train": TrainHook, "cell_reveal": Cel
 
 
 def make_hooks(built: BuiltScene, recorder=None) -> list[Hook]:
+    from . import mechanisms  # noqa: F401  (adds its hooks to HOOKS)
     return [HOOKS[h.type](built, h.params, recorder) for h in built.ep.hooks]
 
 
@@ -314,4 +315,5 @@ def presettle_hooks(built: BuiltScene) -> list[Hook]:
     """Hooks that must already act during the pre-settle before t = 0 (a hook class with
     ``PRESETTLE = True``, e.g. a socket holding its plug). Throw-away instances: the episode's hooks
     are made afterwards by make_hooks; the runner calls their pre_physics(0.0) at every pre-settle step."""
+    from . import mechanisms  # noqa: F401
     return [HOOKS[h.type](built, h.params, None) for h in built.ep.hooks if HOOKS[h.type].PRESETTLE]

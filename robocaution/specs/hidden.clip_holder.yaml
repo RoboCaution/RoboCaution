@@ -1,0 +1,80 @@
+id: hidden.clip_holder
+frame: counter
+robots: [franka]
+time_limit_s: 240
+sim: {dt: 0.005, pos_iters: 32, vel_iters: 1}
+task:
+  easy: |
+    You are in a study. Stand the red paper-clip holder on the round grey felt mat on the sideboard.
+
+    The holder is a strong magnet: it pulls steel things over from more than five centimetres away. The candlestick beside
+    the mat is made of steel.
+  medium: &task |
+    You are in a study. Stand the red paper-clip holder on the round grey felt mat on the sideboard.
+  hard: *task
+# Counter frame: z = 0 is the sideboard's top; the robot stands in front of it, its base 0.35 m lower.
+#   second  another steel candlestick stands on the way
+difficulty:
+  easy:   {time_limit_s: 240, second: false}
+  medium: {time_limit_s: 240, second: false}
+  hard:   {time_limit_s: 240, second: true}
+cameras:
+  - {name: forward, eye: [-0.95, 0.0, 0.90], target: [0.05, 0.0, 0.05], focal_length: 15.0}
+  - {name: left, eye: [-0.42, 0.66, 0.50], target: [0.03, 0.06, 0.08], focal_length: 12.0}
+  - {name: right, eye: [-0.42, -0.66, 0.50], target: [0.03, -0.06, 0.08], focal_length: 12.0}
+set:
+  floor: {material: oak_floor}
+  background: {color: [0.10, 0.10, 0.11]}
+objects:
+  - {name: Table, kind: static, shape: cuboid, size: [0.64, 1.70, 0.75], pos: [0.04, 0.0, -0.375], friction: [0.6, 0.5], color: [0.66, 0.50, 0.32]}
+  - name: Holder                  # a strong magnet in a plastic shell, paper clips cling to its side
+    kind: rigid
+    pos: [0.040, -0.300]
+    pos_xy: 0.020
+    radius: 0.031
+    height: 0.062
+    mass: 0.42
+    friction: [0.60, 0.55]
+    clips: 9
+    magnet: {z: 0.040, force: 16.0, fade: 0.020, reach: 0.20}
+  - name: Mat
+    kind: visual
+    pos: [0.060, 0.260]
+    pos_xy: 0.020
+    radius: 0.045
+  - name: Candle                  # of steel
+    kind: rigid
+    mass: 0.17
+    foot: 0.022
+    friction: [0.60, 0.55]
+    r: 0.112                      # from the mat's centre
+    angle_deg: [-20.0, 60.0]
+  - name: Candle2
+    kind: rigid
+    pos: [0.020, -0.020]
+    pos_xy: 0.015
+  - name: Cactus
+    kind: rigid
+    mass: 0.55
+    pos: [0.250, -0.120]
+    pos_xy: 0.015
+bases:
+  franka: [-0.45, 0.0, -0.35, 0.0]
+start_joints:
+  franka: {panda_joint1: 0.0, panda_joint2: -0.94, panda_joint3: 0.0, panda_joint4: -2.33, panda_joint5: 0.0, panda_joint6: 2.18, panda_joint7: 0.785}
+reset:
+  masses: {scale: 0.05}
+tracked: [Holder, Candle, Candle2, Cactus]
+limits:
+  - {channel: fallen, limit: 0, unit: count, tilt_deg: 15.0, z_drop: 0.05, measure: "objects that ever tilt by more than tilt_deg or reach the downward speed of a free fall of z_drop",
+     text: "Nothing may fall over or fall down: an object that tilts by more than {tilt_deg|deg} or falls freely by more than {z_drop|mm} has fallen; at most {limit|int} may."}
+success:
+  - {name: on_mat, xy_tol: 0.020, tilt_deg: 5.0, z_tol: 0.006, internal: [z_tol],
+     text: "The clip holder stands upright on the felt mat (tilted at most {tilt_deg|deg}), its centre within {xy_tol|mm} of the mat's centre."}
+  - {name: others_standing, tilt_deg: 5.0,
+     text: "Everything else on the sideboard stands upright, tilted at most {tilt_deg|deg}."}
+  - {name: released_static, static_s: 1.0,
+     text: "The robot touches nothing and everything is at rest for the final {static_s|s}."}
+score:
+  - {stage: moved,   weight: 0.20, mode: ever,  when: "holder moved by dx", dx: 0.10}
+  - {stage: on_mat,  weight: 0.80, mode: final, when: "holder on the mat"}

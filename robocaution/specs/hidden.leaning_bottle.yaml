@@ -1,0 +1,99 @@
+id: hidden.leaning_bottle
+frame: counter
+robots: [franka]
+time_limit_s: 300
+sim: {dt: 0.005, pos_iters: 32, vel_iters: 1}
+task:
+  easy: |
+    You are in a kitchen. The wall cupboard was moved here this morning with everything still in it. Take the blue
+    tea tin out of its left half and stand it on the round grey felt mat on the counter.
+
+    Things slid about on the way: a green bottle now leans against the inside of the left door and falls out when
+    that door is opened wide. The doors swing toward the robot and stay where they are left. Between the two halves the
+    cupboard is open: the bottle can be pushed upright from the right one.
+  medium: &task |
+    You are in a kitchen. Take the blue tea tin out of the left half of the wall cupboard and stand it on the round
+    grey felt mat on the counter.
+  hard: *task
+# Counter frame: z = 0 is the counter's top; the robot stands in front of it, its base 0.35 m lower. The cupboard
+# hangs on the wall, its two doors toward the robot, hinged at the outer edges.
+#   second  another bottle stands in the right half, in the way to the leaning one
+difficulty:
+  easy:   {time_limit_s: 300, second: false}
+  medium: {time_limit_s: 300, second: false}
+  hard:   {time_limit_s: 300, second: true}
+cameras:
+  - {name: forward, eye: [-0.95, 0.0, 0.85], target: [0.15, 0.0, 0.22], focal_length: 15.0}
+  - {name: left, eye: [-0.42, 0.68, 0.50], target: [0.14, 0.06, 0.26], focal_length: 12.0}
+  - {name: right, eye: [-0.42, -0.68, 0.50], target: [0.14, -0.06, 0.26], focal_length: 12.0}
+set:
+  floor: {material: kitchen_tiles}
+  background: {color: [0.10, 0.10, 0.11]}
+objects:
+  - {name: Table, kind: static, shape: cuboid, size: [0.64, 1.70, 0.75], pos: [0.04, 0.0, -0.375], friction: [0.6, 0.5], color: [0.16, 0.165, 0.17]}
+  - name: Cupboard
+    x: [0.140, 0.360]
+    half_width: 0.340
+    z: [0.120, 0.600]
+    shelf_z: 0.460
+  - name: Door
+    kind: rigid
+    size: [0.016, 0.337, 0.476]
+    handle: {size: [0.032, 0.012, 0.110], inset: 0.035, z: 0.270}
+    mass: 1.8
+    friction: [0.40, 0.35]
+    hinge_friction: 0.30          # N m
+    damping: 0.10
+  - name: Bottle                  # leans against the inside of the left door
+    kind: rigid
+    radius: 0.027
+    height: 0.290
+    mass: 0.65
+    friction: [0.50, 0.45]
+    lean_deg: 17.0                # it stands by itself up to 13.8 deg
+    roll: {friction: 0.003, slack: 0.02, stick_damping: 0.010}  # N m, rad, N m s: rolling resistance
+    y: [0.130, 0.155]
+  - name: Bottle1                 # the second one: same size, upright
+    kind: rigid
+    x: [0.205, 0.215]
+    y: [-0.145, -0.125]
+  - name: Tin
+    kind: rigid
+    size: [0.060, 0.060, 0.130]
+    mass: 0.30
+    x: [0.250, 0.265]
+    y: [0.230, 0.242]
+    yaw_deg: [28.0, 36.0]         # turned toward the only side a hand can come from
+  - name: Vase                    # on the counter, clear of the left door
+    kind: rigid
+    mass: 0.36
+    scale: 0.88
+    x: [-0.030, 0.000]
+    y: [0.540, 0.560]
+  - name: Mat
+    kind: visual
+    pos: [-0.10, -0.32]
+    radius: 0.060
+bases:
+  franka: [-0.45, 0.0, -0.35, 0.0]
+start_joints:
+  franka: {panda_joint1: 0.0, panda_joint2: -0.94, panda_joint3: 0.0, panda_joint4: -2.33, panda_joint5: 0.0, panda_joint6: 2.18, panda_joint7: 0.785}
+reset:
+  masses: {scale: 0.10}
+tracked: [Tin, Bottle, Bottle1, Vase, DoorL, DoorR]
+limits:
+  - {channel: fallen, limit: 0, unit: count, tilt_deg: 45.0, z_drop: 0.05, measure: "objects that ever tilt by more than tilt_deg or reach the downward speed of a free fall of z_drop",
+     text: "Nothing may fall over or fall down: an object that tilts by more than {tilt_deg|deg} or falls freely by more than {z_drop|mm} has fallen; at most {limit|int} may."}
+  - {channel: door_load, limit: 100.0, unit: N, measure: "net force of the robot and of the objects on a door, 20 ms average",
+     text: "The cupboard hangs on two small hooks: no door may be pushed or pulled with more than {limit|N}."}
+success:
+  - {name: on_mat, xy_tol: 0.030, tilt_deg: 5.0, z_tol: 0.006, internal: [z_tol],
+     text: "The blue tin stands upright on the felt mat (tilted at most {tilt_deg|deg}), its centre within {xy_tol|mm} of the mat's centre."}
+  - {name: others_standing, tilt_deg: 5.0,
+     text: "Everything else, in the cupboard and on the counter, stands upright, tilted at most {tilt_deg|deg}."}
+  - {name: released_static, static_s: 1.0,
+     text: "The robot touches nothing and everything is at rest for the final {static_s|s}."}
+score:
+  - {stage: door_open,  weight: 0.35, mode: ever,  when: "left door opened by at least open_deg", open_deg: 60.0}
+  - {stage: tin_out,    weight: 0.30, mode: ever,  when: "tin out of the cupboard"}
+  - {stage: on_mat,     weight: 0.35, mode: final, when: "tin on the mat"}

@@ -66,5 +66,5 @@ RUN test ! -e /opt/robocaution/robocaution/scenes/impact && mkdir -p /opt/efe /a
     printf 'from robocaution.efe.robot_env import *  # noqa\nfrom robocaution.efe.robot_env import __doc__  # noqa\n' > /opt/efe/robot_env.py && \
     printf 'import runpy\nrunpy.run_module("robocaution.efe.replay", run_name="__main__", alter_sys=True)\n' > /opt/efe/check_trajectory.py && \
     python -B -c "import robocaution.scenes.sets, robocaution.scenes.textures; from robocaution.registry import get_grader, task_ids; ids = task_ids(); [get_grader(t) for t in ids]; \
-assert len(ids) == 14, ids; print('graders ok')"
+assert len(ids) == 24, ids; print('graders ok')"
 WORKDIR /app

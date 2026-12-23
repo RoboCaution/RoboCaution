@@ -5,6 +5,8 @@ import re
 
 FRAMES = {
     "tabletop": "z = 0 is the work surface the robot is mounted on, +z up; the robot stands at x < 0 facing +x; +y is the robot's left",
+    "counter": "z = 0 is the work surface, +z up; the robot stands in front of it, its base 0.35 m lower at x = -0.45, facing +x; "
+               "+y is the robot's left",
     "floor": "z = 0 is the floor, +z up; x = 0 is the front face of the equipment, whose inside is at x > 0; the robot stands on "
              "a pedestal at x < 0 facing +x; +y is the robot's left",
 }

@@ -28,7 +28,7 @@ def test_spec_valid_and_public_view_hides_grading(task):
 
 
 def test_registry_matches_spec_files():
-    assert TASKS == all_spec_ids() and len(TASKS) == 14
+    assert TASKS == all_spec_ids() and len(TASKS) == 24
 
 
 @pytest.mark.parametrize("task", TASKS)

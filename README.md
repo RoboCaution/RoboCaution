@@ -11,9 +11,9 @@ and as a benchmark inside an EFE checkout.
 
 | | |
 |---|---|
-| Scenes | 14, each in three tiers: `easy`, `medium`, `hard` |
+| Scenes | 24, each in three tiers: `easy`, `medium`, `hard` |
 | Modes | `standard`: the robot is a live service (cameras, depth, its own sensing; one episode, no reset). `privileged`: the simulator is in the agent's container; it hands in one trajectory |
-| Task directories | 84 in [tasks/robocaution/](tasks/robocaution/README.md), five frozen instances (seeds) each |
+| Task directories | 144 in [tasks/robocaution/](tasks/robocaution/README.md), five frozen instances (seeds) each |
 | Time | 30 minutes of wall clock per attempt |
 | Simulator | Isaac Lab 2.3.2 on Isaac Sim 5.1, physics on the CPU (bit-exact replays), cameras on the GPU |
 

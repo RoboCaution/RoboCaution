@@ -2,6 +2,7 @@
 
 frames:
   tabletop: {table_top_z: 0.0, floor_z: -0.75}
+  counter: {table_top_z: 0.0, floor_z: -0.75}      # the robot's base stands lower, in front of the work surface
   floor: {floor_z: 0.0}
 
 sim_defaults: {dt: 0.01, pos_iters: 16, vel_iters: 1, contact_offset: 0.002, rest_offset: 0.0, min_wall: 0.006}
